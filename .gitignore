@@ -1,0 +1,10 @@
+docs_for_ai/
+node_modules/
+.expo/
+android/
+ios/
+build/
+*.apk
+*.keystore
+.env*
+.DS_Store

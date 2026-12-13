@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "漫画柜阅读器",
+    "slug": "manhuagui-reader",
+    "version": "0.1.0",
+    "orientation": "default",
+    "android": {
+      "package": "com.billwu0109.manhuaguireader",
+      "allowBackup": false,
+      "blockedPermissions": ["android.permission.RECORD_AUDIO","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.SYSTEM_ALERT_WINDOW"]
+    },
+    "plugins": [["expo-splash-screen",{"backgroundColor":"#F2F6F3"}]]
+  }
+}
