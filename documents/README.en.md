@@ -10,7 +10,7 @@ If you run into a problem, please report it on [GitHub Issues](https://github.co
 
 ## Installation
 
-Get the test package `manhuagui.apk` from a trusted source and copy it to your ARM64 Android device. Open the APK in your file manager and follow the prompts to install the app.
+Download the latest Android installer from [GitHub Releases](https://github.com/billwu0109/manhuagui_reader/releases/latest). 
 
 ## Screenshots
 

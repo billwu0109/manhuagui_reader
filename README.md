@@ -10,7 +10,7 @@
 
 ## 安装
 
-将来自可信来源的测试包 `manhuagui.apk` 复制到 ARM64 Android 设备，在文件管理器中点开安装包，按提示完成安装。
+前往 [GitHub Releases](https://github.com/billwu0109/manhuagui_reader/releases/latest) 下载最新的 Android 安装包。
 
 ## 界面预览
 
