@@ -1,3 +1,4 @@
+import { checkRegion } from "./region.ts";
 import compression from "lz-string";
 
 const alphabet =
@@ -54,6 +55,7 @@ export function chapterPages(
   html: string,
   chapter: string,
   confirmedFor?: string,
+  country?: string,
 ) {
   const confirmed =
     !!confirmedFor &&
@@ -62,7 +64,7 @@ export function chapterPages(
   if (!confirmed && /id\s*=\s*["']checkAdult["']/i.test(html))
     throw Error("本章节需要站点确认，暂无法阅读");
   const data = unpack(html);
-  if (data.block_cc) throw Error("该章节有地区限制，暂无法确认可用性");
+  checkRegion(data.block_cc, country);
   // Both 0 and 1 occur on readable chapters. A zero alone does not signal denial.
   if (
     data.status !== 0 &&

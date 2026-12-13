@@ -5,7 +5,6 @@ import android.graphics.*
 import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
-import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -99,21 +98,17 @@ private fun decode(bytes: ByteArray, crop: Boolean): Page_Image {
 }
 
 // The view owns its in-flight requests. Only HTTP-cacheable responses persist.
-internal class Page_Store(context: Context, private val changed: (Int, Page_Image?) -> Unit) {
+internal class Page_Store(
+  private val context: Context,
+  private val changed: (Int, Page_Image?) -> Unit,
+) {
   companion object {
     private val workers = Executors.newFixedThreadPool(2)
-    private var shared: OkHttpClient? = null
   }
 
-  private val client =
-    shared
-      ?: OkHttpClient.Builder()
-        .cache(Cache(File(context.cacheDir, "reader-pages"), 128L * 1024 * 1024))
-        .followRedirects(false)
-        .build()
-        .also { shared = it }
   private val main = Handler(Looper.getMainLooper())
-  private val pending = mutableMapOf<Int, Pair<Call, Future<*>>>()
+  private val tokens = mutableMapOf<Int, Any>()
+  private val pending = mutableMapOf<Int, Pair<Call?, Future<*>>>()
   private val memory =
     object :
       LruCache<Int, Page_Image>(
@@ -134,8 +129,9 @@ internal class Page_Store(context: Context, private val changed: (Int, Page_Imag
 
   fun retain(active: Set<Int>) {
     for (index in pending.keys.toList()) if (index !in active) {
+      tokens.remove(index)
       pending.remove(index)?.let {
-        it.first.cancel()
+        it.first?.cancel()
         it.second.cancel(true)
       }
     }
@@ -143,26 +139,41 @@ internal class Page_Store(context: Context, private val changed: (Int, Page_Imag
 
   fun request(index: Int, url: String, origin: String, agent: String, crop: Boolean) {
     if (index in pending || index in failures || get(index) != null) return
-    if (!url.startsWith("https://us.hamreus.com/")) return
-    val request =
-      Request.Builder().url(url).header("Referer", origin + "/").header("User-Agent", agent).build()
-    val call = client.newCall(request)
+    val offline = url.startsWith("offline:")
+    if (!offline && !url.startsWith("https://us.hamreus.com/")) return
+    val call =
+      if (offline) null
+      else
+        Reader_Cache.client(context)
+          .newCall(
+            Request.Builder()
+              .url(url)
+              .header("Referer", origin + "/")
+              .header("User-Agent", agent)
+              .build()
+          )
+    val token = Any()
+    tokens[index] = token
     val task =
       workers.submit {
         val image =
           try {
-            call.execute().use { response ->
-              val body = response.body ?: throw IOException()
-              if (!response.isSuccessful || body.contentType()?.type != "image") throw IOException()
-              val source = body.source()
-              if (source.request(20L * 1024 * 1024 + 1)) throw IOException()
-              decode(source.readByteArray(), crop)
-            }
+            if (call == null) decode(Offline_Pages.read(context, url), crop)
+            else
+              call.execute().use { response ->
+                val body = response.body ?: throw IOException()
+                if (!response.isSuccessful || body.contentType()?.type != "image")
+                  throw IOException()
+                val source = body.source()
+                if (source.request(20L * 1024 * 1024 + 1)) throw IOException()
+                decode(source.readByteArray(), crop)
+              }
           } catch (_: Exception) {
             null
           }
         main.post {
-          if (pending[index]?.first === call) {
+          if (tokens[index] === token) {
+            tokens.remove(index)
             pending.remove(index)
             if (image == null) failures.add(index) else memory.put(index, image)
             changed(index, image)

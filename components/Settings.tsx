@@ -1,6 +1,15 @@
+import StorageSettings from "./StorageSettings";
+import { useAppearance } from "./Appearance";
+import { useTheme } from "react-native-paper";
 import React, { useState, useEffect } from "react";
 import { View, ScrollView, Alert, BackHandler } from "react-native";
-import { Text, RadioButton, Button, IconButton } from "react-native-paper";
+import {
+  Text,
+  RadioButton,
+  Button,
+  IconButton,
+  List,
+} from "react-native-paper";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import BackPreview from "./BackPreview";
 
@@ -16,6 +25,9 @@ export default function Settings({
   close: () => void;
   select: (site: Site) => void;
 }) {
+  const { colors } = useTheme();
+  const appearance = useAppearance();
+  const [expanded, setExpanded] = useState(false);
   const [choice, setChoice] = useState(site);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
@@ -37,7 +49,10 @@ export default function Settings({
     }
   }
   return (
-    <View collapsable={false} style={{ flex: 1, backgroundColor: "#F6FAF7" }}>
+    <View
+      collapsable={false}
+      style={{ flex: 1, backgroundColor: colors.background }}
+    >
       {!saving && <BackPreview close={close} />}
       <View
         style={{
@@ -48,6 +63,7 @@ export default function Settings({
       >
         <IconButton
           icon="arrow-left"
+          size={30}
           accessibilityLabel="返回我的"
           disabled={saving}
           onPress={close}
@@ -64,33 +80,63 @@ export default function Settings({
         </Button>
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
-        <Text variant="titleMedium" style={{ color: "#006957" }}>
-          站点选择
+        <Text variant="titleMedium" style={{ color: colors.primary }}>
+          外观 · 即时保存
         </Text>
         <View
           style={{
-            backgroundColor: "white",
+            backgroundColor: colors.surface,
             borderRadius: 18,
             paddingVertical: 6,
           }}
         >
           <RadioButton.Group
-            value={choice}
-            onValueChange={(value) => setChoice(value as Site)}
+            value={appearance.mode}
+            onValueChange={(value) =>
+              appearance.change(
+                value === "light" || value === "dark" ? value : "system",
+              )
+            }
           >
-            {(["www", "tw"] as const).map((value) => (
-              <RadioButton.Item
-                key={value}
-                disabled={saving}
-                label={"https://" + value + ".manhuagui.com"}
-                value={value}
-              />
-            ))}
+            <RadioButton.Item label="跟随设备" value="system" />
+            <RadioButton.Item label="浅色" value="light" />
+            <RadioButton.Item label="深色" value="dark" />
           </RadioButton.Group>
         </View>
-        <Text style={{ color: "#51655F" }}>
-          各站点分别登录，订阅随站点切换。最近阅读保存在本机。
-        </Text>
+        <List.Accordion
+          title="站点选择"
+          expanded={expanded}
+          onPress={() => setExpanded(!expanded)}
+          style={{ backgroundColor: colors.surface, borderRadius: 18 }}
+        >
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              borderRadius: 18,
+              paddingVertical: 6,
+            }}
+          >
+            <RadioButton.Group
+              value={choice}
+              onValueChange={(value) => setChoice(value as Site)}
+            >
+              {(["www", "tw"] as const).map((value) => (
+                <RadioButton.Item
+                  key={value}
+                  disabled={saving}
+                  labelStyle={{ fontSize: 14 }}
+                  style={{ paddingHorizontal: 8 }}
+                  label={"https://" + value + ".manhuagui.com"}
+                  value={value}
+                />
+              ))}
+            </RadioButton.Group>
+          </View>
+          <Text style={{ color: colors.onSurfaceVariant }}>
+            各站点分别登录，订阅随站点切换。最近阅读保存在本机。
+          </Text>
+        </List.Accordion>
+        <StorageSettings />
       </ScrollView>
     </View>
   );

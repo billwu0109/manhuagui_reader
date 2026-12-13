@@ -1,3 +1,4 @@
+import { useTheme } from "react-native-paper";
 import React, { useEffect, useState } from "react";
 import { Keyboard, ScrollView, View, Alert } from "react-native";
 import {
@@ -20,6 +21,7 @@ import CatalogGrid from "./CatalogGrid";
 
 const historyKey = "search.history";
 export default function Search({ site, select, close }: ExploreProps) {
+  const { colors } = useTheme();
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<Order>("更新");
@@ -66,7 +68,7 @@ export default function Search({ site, select, close }: ExploreProps) {
   return (
     <>
       <Searchbar
-        style={{ marginVertical: 10, backgroundColor: "#E2F1EA" }}
+        style={{ marginVertical: 10, backgroundColor: colors.surfaceVariant }}
         icon="arrow-left"
         searchAccessibilityLabel="返回首页"
         onIconPress={close}
@@ -120,7 +122,10 @@ export default function Search({ site, select, close }: ExploreProps) {
             {suggestions.map((value) => (
               <Chip
                 key={value}
-                style={{ maxWidth: "100%", backgroundColor: "#E6EFEB" }}
+                style={{
+                  maxWidth: "100%",
+                  backgroundColor: colors.surfaceVariant,
+                }}
                 onPress={() => submit(value)}
                 onClose={() => save(history.filter((item) => item !== value))}
               >
@@ -131,7 +136,7 @@ export default function Search({ site, select, close }: ExploreProps) {
           {input.trim() ? (
             <ActivityIndicator style={{ margin: 28 }} />
           ) : !history.length ? (
-            <Text style={{ color: "#51655F", padding: 6 }}>
+            <Text style={{ color: colors.onSurfaceVariant, padding: 6 }}>
               输入漫画名或作者，支持简繁体。搜索历史仅保存在本机。
             </Text>
           ) : null}
@@ -143,7 +148,7 @@ export default function Search({ site, select, close }: ExploreProps) {
           {keyword !== query && (
             <Text
               numberOfLines={1}
-              style={{ paddingLeft: 6, color: "#51655F" }}
+              style={{ paddingLeft: 6, color: colors.onSurfaceVariant }}
             >
               搜索「{keyword}」
             </Text>

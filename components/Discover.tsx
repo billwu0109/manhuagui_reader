@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import { useTheme } from "react-native-paper";
+import { recentBooks, type RecentBook } from "../utils/reading";
+import React, { useEffect, useState } from "react";
 import { View, ScrollView } from "react-native";
-import { Text, Chip, Button } from "react-native-paper";
+import { Text, Chip, Button, List } from "react-native-paper";
 import { categories, type Comic, type FilterGroup } from "../utils/catalog";
 import type { Site } from "./Settings";
 import CatalogGrid from "./CatalogGrid";
@@ -10,12 +12,30 @@ export default function Discover({
   select,
   search,
   filters,
+  visible,
+  resume,
 }: {
+  visible: boolean;
+  resume: (record: RecentBook) => void;
   site: Site;
   select: (comic: Comic) => void;
   search: () => void;
   filters: (groups: FilterGroup[]) => void;
 }) {
+  const { colors } = useTheme();
+  const [recent, setRecent] = useState<RecentBook>();
+  useEffect(() => {
+    if (!visible) return;
+    let active = true;
+    recentBooks()
+      .then((records) => {
+        if (active) setRecent(records[0]);
+      })
+      .catch(() => setRecent(undefined));
+    return () => {
+      active = false;
+    };
+  }, [visible]);
   const [category, setCategory] = useState<string>(categories.热门);
 
   return (
@@ -50,7 +70,10 @@ export default function Discover({
               showSelectedCheck={false}
               style={{
                 borderRadius: 18,
-                backgroundColor: category === path ? "#A3EAD4" : "#E6EFEB",
+                backgroundColor:
+                  category === path
+                    ? colors.primaryContainer
+                    : colors.surfaceVariant,
               }}
               onPress={() => setCategory(path)}
             >
@@ -64,6 +87,25 @@ export default function Discover({
         select={select}
         path={category}
         filters={filters}
+        header={
+          recent ? (
+            <List.Item
+              style={{
+                backgroundColor: colors.secondaryContainer,
+                borderRadius: 16,
+                marginHorizontal: 5,
+                marginBottom: 14,
+              }}
+              title={"继续阅读 · " + recent.book.title}
+              description={recent.title + " · 第 " + (recent.page + 1) + " 页"}
+              left={(props) => (
+                <List.Icon {...props} icon="book-open-page-variant-outline" />
+              )}
+              right={(props) => <List.Icon {...props} icon="chevron-right" />}
+              onPress={() => resume(recent)}
+            />
+          ) : null
+        }
         cache
       />
     </View>

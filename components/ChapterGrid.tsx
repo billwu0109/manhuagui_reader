@@ -1,3 +1,4 @@
+import { useTheme } from "react-native-paper";
 import React, { useMemo, useState, useEffect } from "react";
 import {
   Alert,
@@ -24,13 +25,22 @@ import {
 
 export default function ChapterGrid({
   sections,
+  downloaded,
+  renderSelection,
   active,
   open,
 }: {
   sections: Section[];
+  downloaded?: Set<string>;
+  renderSelection?: (
+    path: string,
+    title: string,
+    width?: number,
+  ) => React.ReactNode;
   active: boolean;
-  open: (path: string) => void;
+  open?: (path: string) => void;
 }) {
+  const { colors } = useTheme();
   const groups = useMemo(() => organizeSections(sections), [sections]);
   const [section, setSection] = useState(() =>
     Math.max(
@@ -133,7 +143,8 @@ export default function ChapterGrid({
             setLimit(30);
           }}
           onSubmitEditing={() => {
-            if (matches.length === 1) open(matches[0].path);
+            if (!renderSelection && matches.length === 1)
+              open?.(matches[0].path);
           }}
         />
       )}
@@ -144,18 +155,22 @@ export default function ChapterGrid({
               ? "找到 " + matches.length + " 个章节"
               : "没有匹配的章节"}
           </Text>
-          {matches.slice(0, limit).map((item) => (
-            <Button
-              key={item.label + item.path}
-              mode="contained-tonal"
-              onPress={() => {
-                Keyboard.dismiss();
-                open(item.path);
-              }}
-            >
-              {item.label} · {item.title}
-            </Button>
-          ))}
+          {matches.slice(0, limit).map((item) =>
+            renderSelection ? (
+              renderSelection(item.path, item.label + " · " + item.title)
+            ) : (
+              <Button
+                key={item.label + item.path}
+                mode="contained-tonal"
+                onPress={() => {
+                  Keyboard.dismiss();
+                  open?.(item.path);
+                }}
+              >
+                {item.label} · {item.title}
+              </Button>
+            ),
+          )}
           {matches.length > limit && (
             <Button onPress={() => setLimit(limit + 30)}>更多章节</Button>
           )}
@@ -182,12 +197,18 @@ export default function ChapterGrid({
                     minHeight: 42,
                     justifyContent: "center",
                     borderRadius: 22,
-                    backgroundColor: section === index ? "#006957" : "#E6EFEB",
+                    backgroundColor:
+                      section === index
+                        ? colors.primary
+                        : colors.surfaceVariant,
                   }}
                 >
                   <Text
                     variant="labelLarge"
-                    style={{ color: section === index ? "white" : "#26493F" }}
+                    style={{
+                      color:
+                        section === index ? colors.onPrimary : colors.onSurface,
+                    }}
                   >
                     {group.label} · {group.count}
                   </Text>
@@ -214,14 +235,17 @@ export default function ChapterGrid({
                     justifyContent: "center",
                     borderBottomWidth: 3,
                     borderBottomColor:
-                      range === index ? "#006957" : "transparent",
+                      range === index ? colors.primary : "transparent",
                   }}
                 >
                   <Text
                     variant="labelLarge"
                     style={{
                       fontWeight: range === index ? "700" : "400",
-                      color: range === index ? "#006957" : "#51655F",
+                      color:
+                        range === index
+                          ? colors.primary
+                          : colors.onSurfaceVariant,
                     }}
                   >
                     {tab.label}
@@ -231,44 +255,59 @@ export default function ChapterGrid({
             </ScrollView>
           )}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {page.chapters.map((chapter) => (
-              <TouchableRipple
-                key={chapter.path}
-                accessibilityRole="button"
-                accessibilityLabel={[chapter.title, progress.get(chapter.path)]
-                  .filter(Boolean)
-                  .join(" ")}
-                onPress={() => open(chapter.path)}
-                onLongPress={() => Alert.alert(chapter.title)}
-                style={{
-                  width: Math.floor((available + 8) / columns) - 8,
-                  backgroundColor: progress.has(chapter.path)
-                    ? "#E9ECEB"
-                    : "#DFEFE8",
-                  minHeight: 48,
-                  borderRadius: 12,
-                  overflow: "hidden",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: 5,
-                }}
-              >
-                <View style={{ alignItems: "center" }}>
-                  <Text
-                    variant="labelLarge"
-                    numberOfLines={progress.has(chapter.path) ? 1 : 2}
-                    style={{ textAlign: "center", color: "#103D32" }}
-                  >
-                    {chapter.title}
-                  </Text>
-                  {progress.has(chapter.path) && (
-                    <Text variant="labelSmall" style={{ color: "#51655F" }}>
-                      {progress.get(chapter.path)}
+            {page.chapters.map((chapter) =>
+              renderSelection ? (
+                renderSelection(
+                  chapter.path,
+                  chapter.title,
+                  Math.floor((available + 8) / columns) - 8,
+                )
+              ) : (
+                <TouchableRipple
+                  key={chapter.path}
+                  accessibilityRole="button"
+                  accessibilityLabel={[
+                    chapter.title,
+                    progress.get(chapter.path),
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  onPress={() => open?.(chapter.path)}
+                  onLongPress={() => Alert.alert(chapter.title)}
+                  style={{
+                    width: Math.floor((available + 8) / columns) - 8,
+                    backgroundColor: progress.has(chapter.path)
+                      ? colors.surfaceVariant
+                      : colors.tertiaryContainer,
+                    minHeight: 48,
+                    borderRadius: 12,
+                    overflow: "hidden",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: 5,
+                  }}
+                >
+                  <View style={{ alignItems: "center" }}>
+                    <Text
+                      variant="labelLarge"
+                      numberOfLines={progress.has(chapter.path) ? 1 : 2}
+                      style={{ textAlign: "center", color: colors.onSurface }}
+                    >
+                      {downloaded?.has(chapter.path) ? "↓ " : ""}
+                      {chapter.title}
                     </Text>
-                  )}
-                </View>
-              </TouchableRipple>
-            ))}
+                    {progress.has(chapter.path) && (
+                      <Text
+                        variant="labelSmall"
+                        style={{ color: colors.onSurfaceVariant }}
+                      >
+                        {progress.get(chapter.path)}
+                      </Text>
+                    )}
+                  </View>
+                </TouchableRipple>
+              ),
+            )}
           </View>
         </>
       )}

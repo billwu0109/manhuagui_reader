@@ -1,3 +1,5 @@
+import ShelfBook from "./ShelfBook";
+import { useTheme } from "react-native-paper";
 import { readerHeaders } from "../utils/network";
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -21,6 +23,8 @@ export default function CatalogGrid({
   path: category,
   select,
   search = false,
+  list = false,
+  header,
   filters,
   cache = false,
 }: {
@@ -28,19 +32,20 @@ export default function CatalogGrid({
   path: string;
   select: (comic: Comic) => void;
   search?: boolean;
+  list?: boolean;
+  header?: React.ReactElement | null;
   filters?: (groups: FilterGroup[]) => void;
   cache?: boolean;
 }) {
+  const { colors } = useTheme();
   const [page, setPage] = useState<Catalog>({ books: [] });
   const [retry, setRetry] = useState({ path: category, append: false });
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const active = useRef<AbortController | null>(null);
   const origin = "https://" + site + ".manhuagui.com";
-  const columns = Math.max(
-    2,
-    Math.min(8, Math.floor(useWindowDimensions().width / 126)),
-  );
+  const width = useWindowDimensions().width;
+  const columns = list ? 1 : Math.max(2, Math.min(8, Math.floor(width / 126)));
   async function load(path: string, append = false) {
     if (active.current) return;
     const request = new AbortController();
@@ -129,6 +134,7 @@ export default function CatalogGrid({
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         numColumns={columns}
+        ListHeaderComponent={header ?? undefined}
         ListEmptyComponent={
           busy ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
@@ -137,23 +143,26 @@ export default function CatalogGrid({
                   key={index}
                   style={{
                     width: (100 / columns + "%") as `${number}%`,
+                    flexDirection: list ? "row" : "column",
+                    gap: list ? 14 : 0,
                     paddingHorizontal: 5,
                     marginBottom: 16,
                   }}
                 >
                   <View
                     style={{
+                      width: list ? 74 : "100%",
                       aspectRatio: 0.71,
                       borderRadius: 13,
-                      backgroundColor: "#E1ECE5",
+                      backgroundColor: colors.surfaceVariant,
                     }}
                   />
                   <View
                     style={{
                       height: 12,
-                      width: "72%",
+                      width: list ? "58%" : "72%",
                       marginTop: 9,
-                      backgroundColor: "#E1ECE5",
+                      backgroundColor: colors.surfaceVariant,
                       borderRadius: 6,
                     }}
                   />
@@ -181,69 +190,81 @@ export default function CatalogGrid({
             <ActivityIndicator style={{ margin: 24 }} />
           ) : undefined
         }
-        renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => select(item)}
-            style={{
-              width: (100 / columns + "%") as `${number}%`,
-              paddingHorizontal: 5,
-              paddingBottom: 18,
-            }}
-          >
-            <Image
-              source={{
-                uri: item.cover,
-                headers: { ...readerHeaders, Referer: origin + "/" },
-              }}
-              style={{
-                width: "100%",
-                aspectRatio: 0.71,
-                borderRadius: 13,
-                backgroundColor: "#DFE9E4",
-              }}
+        renderItem={({ item }) =>
+          list ? (
+            <ShelfBook
+              book={item}
+              columns={1}
+              select={select}
+              origin={origin}
+              subtitle={[item.chapter, item.score && "★ " + item.score]
+                .filter(Boolean)
+                .join(" · ")}
             />
-            {item.score ? (
-              <Text
-                style={{
-                  position: "absolute",
-                  top: 7,
-                  right: 12,
-                  backgroundColor: "#123C34",
-                  color: "white",
-                  borderRadius: 9,
-                  paddingHorizontal: 7,
-                  paddingVertical: 2,
-                }}
-              >
-                {item.score}
-              </Text>
-            ) : null}
-            <Text
-              numberOfLines={1}
-              variant="titleSmall"
-              style={{ fontWeight: "700", marginTop: 7 }}
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => select(item)}
+              style={{
+                width: (100 / columns + "%") as `${number}%`,
+                paddingHorizontal: 5,
+                paddingBottom: 18,
+              }}
             >
-              {item.title}
-            </Text>
-            {!!item.authors && (
+              <Image
+                source={{
+                  uri: item.cover,
+                  headers: { ...readerHeaders, Referer: origin + "/" },
+                }}
+                style={{
+                  width: "100%",
+                  aspectRatio: 0.71,
+                  borderRadius: 13,
+                  backgroundColor: colors.surfaceVariant,
+                }}
+              />
+              {item.score ? (
+                <Text
+                  style={{
+                    position: "absolute",
+                    top: 7,
+                    right: 12,
+                    backgroundColor: "#123C34",
+                    color: "white",
+                    borderRadius: 9,
+                    paddingHorizontal: 7,
+                    paddingVertical: 2,
+                  }}
+                >
+                  {item.score}
+                </Text>
+              ) : null}
+              <Text
+                numberOfLines={1}
+                variant="titleSmall"
+                style={{ fontWeight: "700", marginTop: 7 }}
+              >
+                {item.title}
+              </Text>
+              {!!item.authors && (
+                <Text
+                  numberOfLines={1}
+                  variant="bodySmall"
+                  style={{ color: colors.primary }}
+                >
+                  {item.authors}
+                </Text>
+              )}
               <Text
                 numberOfLines={1}
                 variant="bodySmall"
-                style={{ color: "#006957" }}
+                style={{ color: colors.onSurfaceVariant }}
               >
-                {item.authors}
+                {item.chapter}
               </Text>
-            )}
-            <Text
-              numberOfLines={1}
-              variant="bodySmall"
-              style={{ color: "#51655F" }}
-            >
-              {item.chapter}
-            </Text>
-          </Pressable>
-        )}
+            </Pressable>
+          )
+        }
       />
     </View>
   );

@@ -1,3 +1,4 @@
+import { useTheme } from "react-native-paper";
 import { includeCategory } from "../utils/search";
 import ScreenTransition from "./ScreenTransition";
 import React, { useState, useEffect } from "react";
@@ -25,6 +26,7 @@ export default function Explore({
   tag?: Tag;
   active: boolean;
 }) {
+  const { colors } = useTheme();
   const [editing, setEditing] = useState(mode !== "search" && !tag);
   const [applied, setApplied] = useState(!!tag);
   function back() {
@@ -45,32 +47,34 @@ export default function Explore({
       collapsable={false}
       style={[
         StyleSheet.absoluteFill,
-        { backgroundColor: "#F6FAF7", paddingHorizontal: 12 },
+        { backgroundColor: colors.background, paddingHorizontal: 12 },
       ]}
     >
       {active && (
-        <ScreenTransition key={String(editing)} forward={mode === "search"} />
-      )}
-      {active && (
         <BackPreview close={back} previewEnabled={!editing || !applied} />
       )}
-      {mode === "search" ? (
-        <Search {...props} close={back} />
-      ) : (
-        <Categories
-          {...props}
-          close={back}
-          tag={tag}
-          groups={includeCategory(mode, tag)}
-          editing={editing}
-          applied={applied}
-          edit={() => setEditing(true)}
-          apply={() => {
-            setApplied(true);
-            setEditing(false);
-          }}
-        />
-      )}
+      <View collapsable={false} style={{ flex: 1 }}>
+        {active && (
+          <ScreenTransition key={String(editing)} forward={mode === "search"} />
+        )}
+        {mode === "search" ? (
+          <Search {...props} close={back} />
+        ) : (
+          <Categories
+            {...props}
+            close={back}
+            tag={tag}
+            groups={includeCategory(mode, tag)}
+            editing={editing}
+            applied={applied}
+            edit={() => setEditing(true)}
+            apply={() => {
+              setApplied(true);
+              setEditing(false);
+            }}
+          />
+        )}
+      </View>
     </View>
   );
 }

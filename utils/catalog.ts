@@ -1,3 +1,4 @@
+import { checkRegion } from "./region.ts";
 import compression from "lz-string";
 import { parseDocument } from "htmlparser2";
 import {
@@ -10,6 +11,7 @@ import {
 
 export type Tag = { label: string; value: string };
 export type Comic = {
+  updated?: string;
   path: string;
   title: string;
   cover: string;
@@ -60,6 +62,13 @@ function detailMetadata(
   const authors = [
     ...new Set(names((href) => /^\/author\/\d+\/$/.test(href))),
   ].join("、");
+  const authorLinks = links
+    .filter((link) => /^\/author\/\d+\/$/.test(link.attribs.href))
+    .map((link) => ({
+      path: link.attribs.href,
+      name: textContent(link).trim(),
+    }))
+    .filter((item) => item.name);
   const title = getElementsByClassName("book-title", document.children)[0];
   const subtitle = getElementsByTagName("h2", title?.children ?? [])[0];
   const aliases = [
@@ -79,7 +88,7 @@ function detailMetadata(
   const tags = readTags(list.children);
   return {
     ...(tags.length ? { tags } : {}),
-    ...(authors ? { authors } : {}),
+    ...(authors ? { authors, authorLinks } : {}),
     ...(aliases ? { aliases } : {}),
     ...(status ? { status } : {}),
     ...(updated ? { updated } : {}),
@@ -119,6 +128,7 @@ function nextPath(href: string | undefined, search: boolean) {
     return /^\/list\/(?:[a-z0-9_-]+\/)?[a-z0-9_]+\.html$/.test(href)
       ? href
       : undefined;
+  if (/^\/author\/\d+\/index_p\d+\.html$/.test(href)) return href;
   const segment = /^\/s\/([^/?#\\]+_p\d+)\.html$/.exec(href)?.[1];
   if (!segment) return;
   try {
@@ -189,6 +199,7 @@ export function parseCatalog(html: string, search = false): Catalog {
 }
 
 type DetailsData = {
+  authorLinks?: { path: string; name: string }[];
   tags?: Tag[];
   authors?: string;
   aliases?: string;
@@ -199,7 +210,11 @@ type DetailsData = {
   warning?: { message: string; action: string; confirm: () => DetailsData };
   confirmedFor?: string;
 };
-export function parseDetails(html: string, path: string): DetailsData {
+export function parseDetails(
+  html: string,
+  path: string,
+  country?: string,
+): DetailsData {
   const document = parseDocument(html);
   const metadata = detailMetadata(document, path);
   const introduction =
@@ -208,13 +223,24 @@ export function parseDetails(html: string, path: string): DetailsData {
   const notice = getElementById("erroraudit_show", document.children);
   const confirmation = getElementById("checkAdult", document.children);
   const description = introduction ? textContent(introduction).trim() : "";
+  const packed = getElementById("__VIEWSTATE", document.children)?.attribs
+    .value;
+  const region = /\bblock_cc["']?\s*:\s*["']([^"']*)["']/.exec(html);
+  function reveal() {
+    checkRegion(region?.[1], country);
+    if (packed && packed.length > 500000) throw Error("章节列表数据过大");
+    const content = packed ? compression.decompressFromBase64(packed) : html;
+    if (!content || content.length > 4000000) throw Error("无法读取章节列表");
+    const sections = parseSections(parseDocument(content), path);
+    if (!sections.length) throw Error("未能加载章节，请稍后再试");
+    return { ...metadata, introduction: description, sections };
+  }
   if (confirmation) {
+    if (region?.[1] && /^[A-Z]{2}([,;| ]?[A-Z]{2})*$/.test(region[1]))
+      checkRegion(region[1], country);
     const paragraph = notice && getElementsByTagName("p", notice.children)[0];
     const message = paragraph ? textContent(paragraph).trim() : "";
     const action = textContent(confirmation).trim();
-    const packed = getElementById("__VIEWSTATE", document.children)?.attribs
-      .value;
-    const region = /\bblock_cc["']?\s*:\s*["']([^"']*)["']/.exec(html);
     return {
       ...metadata,
       introduction: description,
@@ -225,25 +251,12 @@ export function parseDetails(html: string, path: string): DetailsData {
           "本作品含有不适合未成年人阅读的内容。仅限法定年龄超过 18 岁的读者继续。",
         action: action || "确认并继续阅读",
         confirm() {
-          if (region?.[1]) throw Error("该作品有地区限制，暂无法确认可用性");
-          if (packed && packed.length > 500000) throw Error("章节列表数据过大");
-          const content = packed
-            ? compression.decompressFromBase64(packed)
-            : html;
-          if (!content || content.length > 4000000)
-            throw Error("无法读取章节列表");
-          const sections = parseSections(parseDocument(content), path);
-          if (!sections.length) throw Error("未能加载章节，请稍后再试");
-          return {
-            ...metadata,
-            introduction: description,
-            sections,
-            confirmedFor: path,
-          };
+          return { ...reveal(), confirmedFor: path };
         },
       },
     };
   }
+  if (packed && notice && region) return reveal();
   return {
     ...metadata,
     introduction: description,

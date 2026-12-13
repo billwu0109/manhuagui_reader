@@ -34,14 +34,14 @@ export function useSubscription({
     if (desired !== null) {
       changed();
       if (result === "unknown")
-        Alert.alert("官网状态暂未确认", "请重新检查订阅状态，避免重复提交。");
+        Alert.alert("网站状态暂未确认", "请重新检查订阅状态，避免重复提交。");
       else if (result === "available" || result === "subscribed") {
         if ((result === "subscribed") === desired)
           ToastAndroid.show(
             desired ? "已添加订阅" : "已取消订阅",
             ToastAndroid.SHORT,
           );
-        else Alert.alert("订阅未变更", "官网尚未更新，请稍后再试。");
+        else Alert.alert("订阅未变更", "网站尚未更新，请稍后再试。");
       }
     }
     setBusy(false);

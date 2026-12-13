@@ -1,3 +1,4 @@
+import { useTheme } from "react-native-paper";
 import React from "react";
 import { View } from "react-native";
 import { Button, Text } from "react-native-paper";
@@ -13,13 +14,14 @@ export default function ContentWarning({
   confirm: () => void;
   close: () => void;
 }) {
+  const { colors } = useTheme();
   const traditional = message.includes("漫畫");
   return (
     <View
       style={{
         borderRadius: 20,
         padding: 18,
-        backgroundColor: "#FFF1E7",
+        backgroundColor: colors.errorContainer,
         gap: 14,
       }}
     >
@@ -38,7 +40,7 @@ export default function ContentWarning({
         </Text>
         <Text
           variant="titleMedium"
-          style={{ color: "#762715", fontWeight: "700" }}
+          style={{ color: colors.onErrorContainer, fontWeight: "700" }}
         >
           {traditional ? "限制級內容提醒" : "限制级内容提醒"}
         </Text>
@@ -46,7 +48,7 @@ export default function ContentWarning({
       <Text
         accessibilityRole="alert"
         variant="bodyLarge"
-        style={{ color: "#4F2A1D", lineHeight: 25 }}
+        style={{ color: colors.onErrorContainer, lineHeight: 25 }}
       >
         {message}
       </Text>
@@ -59,7 +61,7 @@ export default function ContentWarning({
       >
         {action}
       </Button>
-      <Button textColor="#71301D" onPress={close}>
+      <Button textColor={colors.onErrorContainer} onPress={close}>
         返回
       </Button>
     </View>

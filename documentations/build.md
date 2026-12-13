@@ -42,3 +42,9 @@ TypeScript preserves the site's chapter groups and reads data without executing 
 搜索词在本机通过 [opencc-js](licenses/opencc-js/LICENSE) 转换，词典许可见[第三方声明](licenses/opencc-js/THIRD_PARTY_LICENSES.md)。输入停顿 550 毫秒或提交后，应用才会直接查询所选站点。分类条件来自站点目录，按原顺序拼接。运行 `npm test` 可离线检查搜索结果解析、历史、简繁转换及分页。
 
 The app converts queries locally with opencc-js. See the license and dictionary notices linked above. Requests go directly to the selected site after a 550 ms pause or explicit submission. Filter values follow the order in the site directory. Run `npm test` offline to check result parsing, history, conversion and pagination.
+
+## 评论与离线任务 / Discussions and offline tasks
+
+评论列表按需从当前站点读取。发言复用原生会话，先检查登录，再按官网表单提交一次。测试只核对请求格式，不发送公开评论。队列元数据保存在 AsyncStorage，图片按站点、漫画和章节写入 noBackupFilesDir。每次恢复重新加载章节清单，不持久化带签名的图片网址。离线阅读直接使用本机文件，独立于 HTTP 缓存。
+
+Comments load on demand from the selected site. Posting verifies the native session and submits the website form once. Tests inspect the request without publishing. AsyncStorage stores queue metadata. Images live in noBackupFilesDir by site, book and chapter. Resume refreshes the manifest without persisting signed URLs. Offline reading uses private files independently of the HTTP cache.

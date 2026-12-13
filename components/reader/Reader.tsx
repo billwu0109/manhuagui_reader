@@ -1,3 +1,4 @@
+import { localPages, type DownloadTask } from "../../utils/downloads";
 import ScreenTransition from "../ScreenTransition";
 import SubscriptionButton, {
   type useSubscription,
@@ -7,6 +8,9 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   View,
   BackHandler,
+  Animated,
+  Easing,
+  useWindowDimensions,
   StatusBar,
   StyleSheet,
   AppState,
@@ -14,6 +18,7 @@ import {
   Pressable,
   type ViewProps,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { requireNativeView } from "expo";
 import { useBatteryLevel } from "expo-battery";
 import {
@@ -26,10 +31,12 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Slider from "@react-native-community/slider";
 import type { Chapter } from "../../utils/chapters";
-import { readerHeaders } from "../../utils/network";
+import { withSiteRegion, readerHeaders } from "../../utils/network";
 import { chapterPages } from "../../utils/manifest";
 import {
   keysFor,
+  preferenceKey,
+  readerPreferences,
   readLocal,
   saveProgress,
   defaults,
@@ -44,6 +51,7 @@ const Surface = requireNativeView<
     document: string;
     preferences: string;
     command: string;
+    controlsVisible: boolean;
     onReaderEvent: (event: SurfaceEvent) => void;
   }
 >("ChapterSurface");
@@ -93,6 +101,7 @@ function Indicator({ label }: { label: string }) {
 export default function Reader({
   book,
   subscription,
+  offline,
   confirmedFor,
   origin,
   chapter,
@@ -100,7 +109,8 @@ export default function Reader({
   close,
   navigate,
 }: {
-  subscription: ReturnType<typeof useSubscription>;
+  offline?: DownloadTask;
+  subscription?: ReturnType<typeof useSubscription>;
   book: import("../../utils/catalog").Comic;
   confirmedFor?: string;
   origin: string;
@@ -113,13 +123,33 @@ export default function Reader({
   const [preferences, setPreferences] = useState(defaults);
   const [position, setPosition] = useState(0);
   const [menu, setMenu] = useState(false);
-  const [options, setOptions] = useState(false);
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const [panel, setPanel] = useState<"hidden" | "open" | "closing">("hidden");
+  const options = panel !== "hidden";
+  const controlsVisible = menu || options;
+  const panelProgress = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (panel === "hidden") return;
+    const opening = panel === "open";
+    const animation = Animated.timing(panelProgress, {
+      toValue: opening ? 1 : 0,
+      duration: opening ? 265 : 195,
+      easing: opening ? Easing.out(Easing.cubic) : Easing.in(Easing.quad),
+      useNativeDriver: true,
+    });
+    animation.start(({ finished }) => {
+      if (finished && !opening) setPanel("hidden");
+    });
+    return () => animation.stop();
+  }, [panel, panelProgress]);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [document, setDocument] = useState<{ data: string; total: number }>();
   const [command, setCommand] = useState("");
   const [preview, setPreview] = useState<number>();
   const [active, setActive] = useState(AppState.currentState === "active");
+  const addedAt = useRef<number>(Date.now());
   const serial = useRef(0);
   const send = useCallback(
     (action: string, page?: number) =>
@@ -134,11 +164,12 @@ export default function Reader({
     page: position,
     total,
     time: Date.now(),
+    addedAt: addedAt.current,
   };
   const update = (changes: Partial<Preferences>) => {
     const next = { ...preferences, ...changes };
     setPreferences(next);
-    AsyncStorage.setItem(keys.preferences, JSON.stringify(next)).catch(
+    AsyncStorage.setItem(preferenceKey, JSON.stringify(next)).catch(
       localFailure,
     );
   };
@@ -149,7 +180,7 @@ export default function Reader({
     return () => listener.remove();
   }, []);
   const back = useCallback(() => {
-    if (options) setOptions(false);
+    if (options) setPanel("closing");
     else if (menu) setMenu(false);
     else close();
   }, [options, menu, close]);
@@ -169,26 +200,31 @@ export default function Reader({
     const timeout = setTimeout(() => request.abort(), 18000);
     setError("");
     async function load() {
-      const [response, saved, settings] = await Promise.all([
-        fetch(origin + chapter.path, {
-          signal: request.signal,
-          headers: readerHeaders,
-          credentials: "omit",
-        }),
+      const [pages, saved, settings, last] = await Promise.all([
+        offline
+          ? Promise.resolve(localPages(offline))
+          : fetch(origin + chapter.path, {
+              signal: request.signal,
+              headers: readerHeaders,
+              credentials: "omit",
+            }).then(async (response) => {
+              if (!response.ok)
+                throw Error("无法加载章节 · HTTP " + response.status);
+              const html = await response.text();
+              return withSiteRegion(origin, request.signal, (country) =>
+                chapterPages(html, chapter.path, confirmedFor, country),
+              );
+            }),
         readLocal<Progress | null>("reader.page" + chapter.path, null),
-        readLocal(keys.preferences, defaults),
+        readerPreferences(),
+        readLocal<Progress | null>(keys.last, null),
       ]);
-      if (!response.ok) throw Error("无法加载章节 · HTTP " + response.status);
-      const pages = chapterPages(
-        await response.text(),
-        chapter.path,
-        confirmedFor,
-      );
       if (disposed) return;
       const start = Math.max(
         0,
         Math.min(pages.length - 1, chapter.start ?? saved?.page ?? 0),
       );
+      addedAt.current = last?.addedAt ?? last?.time ?? Date.now();
       setPreferences({ ...defaults, ...settings });
       setPosition(start);
       setDocument({
@@ -246,7 +282,7 @@ export default function Reader({
   function receive({ nativeEvent: { action, page } }: SurfaceEvent) {
     if (action === "position") setPosition(page);
     if (action === "menu") setMenu((current) => !current);
-    if (action === "options") setOptions(true);
+    if (action === "options") setPanel("open");
     if (action === "next") changeChapter(1, true);
     if (action === "previous") changeChapter(-1);
   }
@@ -262,10 +298,11 @@ export default function Reader({
       >
         <ScreenTransition forward />
         <BackPreview close={back} previewEnabled={!options && !menu} />
-        <StatusBar hidden />
+        <StatusBar hidden={!controlsVisible} barStyle="light-content" />
         {document ? (
           <Surface
             style={{ flex: 1 }}
+            controlsVisible={controlsVisible}
             document={document.data}
             preferences={JSON.stringify(preferences)}
             command={command}
@@ -308,7 +345,7 @@ export default function Reader({
             style={[StyleSheet.absoluteFill, { backgroundColor: "#FFAA3026" }]}
           />
         )}
-        {document && preferences.display && !menu && (
+        {document && preferences.display && !controlsVisible && (
           <Indicator label={label} />
         )}
         {document && menu && (
@@ -317,11 +354,20 @@ export default function Reader({
               style={[
                 bar,
                 row,
-                { position: "absolute", top: 0, left: 0, right: 0 },
+                {
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  paddingTop: insets.top + bar.paddingVertical,
+                  paddingLeft: insets.left + bar.paddingHorizontal,
+                  paddingRight: insets.right + bar.paddingHorizontal,
+                },
               ]}
             >
               <IconButton
                 icon="arrow-left"
+                size={30}
                 accessibilityLabel="返回目录"
                 iconColor="white"
                 onPress={close}
@@ -333,13 +379,11 @@ export default function Reader({
               >
                 {chapter.title}
               </Text>
-              <SubscriptionButton subscription={subscription} reader />
-              <IconButton
-                icon="tune"
-                accessibilityLabel="阅读设置"
-                iconColor={mint}
-                onPress={() => setOptions(true)}
-              />
+              {subscription ? (
+                <SubscriptionButton subscription={subscription} reader />
+              ) : (
+                <Text style={{ color: mint }}>离线</Text>
+              )}
             </View>
             <View
               style={[
@@ -349,7 +393,9 @@ export default function Reader({
                   bottom: 0,
                   left: 0,
                   right: 0,
-                  paddingBottom: 20,
+                  paddingBottom: Math.max(20, insets.bottom + 8),
+                  paddingLeft: insets.left + bar.paddingHorizontal,
+                  paddingRight: insets.right + bar.paddingHorizontal,
                 },
               ]}
             >
@@ -386,7 +432,7 @@ export default function Reader({
                 <Button textColor="white" onPress={() => send("back")}>
                   上一页
                 </Button>
-                <Button textColor={mint} onPress={() => setOptions(true)}>
+                <Button textColor={mint} onPress={() => setPanel("open")}>
                   阅读设置
                 </Button>
                 <Button textColor="white" onPress={() => send("forward")}>
@@ -398,15 +444,44 @@ export default function Reader({
         )}
         {options && (
           <>
-            <Pressable
-              style={[StyleSheet.absoluteFill, { backgroundColor: "#0006" }]}
-              onPress={() => setOptions(false)}
-            />
-            <PreferencesPanel
-              preferences={preferences}
-              update={update}
-              close={() => setOptions(false)}
-            />
+            <Animated.View
+              style={[
+                StyleSheet.absoluteFill,
+                { opacity: panelProgress, backgroundColor: "#0006" },
+              ]}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="关闭阅读设置"
+                style={StyleSheet.absoluteFill}
+                onPress={() => setPanel("closing")}
+              />
+            </Animated.View>
+            <Animated.View
+              pointerEvents="box-none"
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  left: insets.left,
+                  right: insets.right,
+                  top: insets.top,
+                  transform: [
+                    {
+                      translateY: panelProgress.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [height, 0],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            >
+              <PreferencesPanel
+                preferences={preferences}
+                update={update}
+                close={() => setPanel("closing")}
+              />
+            </Animated.View>
           </>
         )}
       </View>

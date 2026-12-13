@@ -38,3 +38,22 @@ test("missing chapter data or a region restriction stays closed", () => {
     assert.equal(gated.sections.length, 0);
   }
 });
+
+test("14735 style directory waits for the site region and respects exclusions", () => {
+  const html =
+    '<div id="erroraudit_show">地域说明</div>' +
+    packed +
+    "<script>var bInfo={block_cc:'JP'}</script>";
+  assert.throws(() => parseDetails(html, "/comic/23/"), /确认当前地区/);
+  assert.throws(
+    () => parseDetails(html, "/comic/23/", "JP"),
+    /未在当前地区开放/,
+  );
+  assert.equal(
+    parseDetails(html, "/comic/23/", "CA").sections[0].chapters.length,
+    1,
+  );
+  const gated = parseDetails(html + warning, "/comic/23/", "CA");
+  assert.equal(gated.sections.length, 0);
+  assert.equal(gated.warning.confirm().sections.length, 1);
+});

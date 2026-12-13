@@ -1,9 +1,19 @@
+import { useUpdateDates } from "../utils/updateDates";
+import { sorted } from "../utils/bookSort";
+import { useBookSort } from "./BookSort";
+import { useTheme } from "react-native-paper";
 import ShelfBook from "./ShelfBook";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Subscriptions from "./Subscriptions";
 import type { Site } from "./Settings";
-import React, { useEffect, useState } from "react";
-import { FlatList, View, useWindowDimensions } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Alert,
+  FlatList,
+  ScrollView,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import {
   Text,
   Button,
@@ -12,7 +22,7 @@ import {
   IconButton,
   SegmentedButtons,
 } from "react-native-paper";
-import { recentBooks, type RecentBook } from "../utils/reading";
+import { removeHistory, recentBooks, type RecentBook } from "../utils/reading";
 import type { Comic } from "../utils/catalog";
 const layoutKey = "preferences.shelfLayout";
 
@@ -33,6 +43,7 @@ export default function Library({
   visible: boolean;
   revision: number;
 }) {
+  const { colors } = useTheme();
   const [grid, setGrid] = useState<boolean>();
   const width = useWindowDimensions().width;
   const columns = grid
@@ -48,9 +59,37 @@ export default function Library({
     AsyncStorage.setItem(layoutKey, grid ? "list" : "grid").catch(() => {});
   }
   const [tab, setTab] = useState("recent");
-  const [opened, setOpened] = useState(false);
+  const pager = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const [pageWidth, setPageWidth] = useState(Math.max(1, width - 40));
+  const pageOffset = tab === "recent" ? pageWidth : 0;
+
   const [books, setBooks] = useState<RecentBook[]>();
+  const sort = useBookSort("recent");
+  const dates = useUpdateDates(
+    books?.map((item) => item.book.path) ?? [],
+    visible && sort.order === "updated",
+  );
   const [failed, setFailed] = useState(false);
+  function confirmRemoval(book?: Comic) {
+    Alert.alert(
+      book ? "删除《" + book.title + "》的阅读记录？" : "清空全部阅读历史？",
+      "将删除" +
+        (book ? "这部漫画" : "所有漫画") +
+        "的本机页码和已读标记，保留下载、订阅和阅读设置。",
+      [
+        { text: "取消", style: "cancel" },
+        {
+          text: book ? "删除" : "清空",
+          style: "destructive",
+          onPress: () => {
+            removeHistory(book?.path)
+              .then(refresh)
+              .catch(() => Alert.alert("删除失败", "请稍后重试"));
+          },
+        },
+      ],
+    );
+  }
   function refresh() {
     setFailed(false);
     recentBooks()
@@ -85,22 +124,47 @@ export default function Library({
         value={tab}
         onValueChange={(value) => {
           setTab(value);
-          if (value === "subscriptions") setOpened(true);
+          pager.current?.scrollTo({
+            x: value === "recent" ? pageWidth : 0,
+            animated: true,
+          });
         }}
         buttons={[
           { value: "subscriptions", label: "我的订阅" },
           { value: "recent", label: "最近阅读" },
         ]}
       />
-      {opened && (
+      <ScrollView
+        ref={pager}
+        horizontal
+        pagingEnabled
+        style={{ flex: 1 }}
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        onLayout={({ nativeEvent: { layout } }) => {
+          if (layout.width > 0) setPageWidth(layout.width);
+        }}
+        onContentSizeChange={() =>
+          pager.current?.scrollTo({ x: pageOffset, animated: false })
+        }
+        onMomentumScrollEnd={({ nativeEvent }) =>
+          setTab(
+            nativeEvent.contentOffset.x > pageWidth / 2
+              ? "recent"
+              : "subscriptions",
+          )
+        }
+      >
         <View
-          style={{
-            flex: 1,
-            display: tab === "subscriptions" ? "flex" : "none",
-          }}
+          style={{ width: pageWidth }}
+          accessibilityElementsHidden={tab !== "subscriptions"}
+          importantForAccessibility={
+            tab === "subscriptions" ? "auto" : "no-hide-descendants"
+          }
         >
           <Subscriptions
             key={revision}
+            recent={books ?? []}
             active={visible && tab === "subscriptions"}
             columns={columns}
             site={site}
@@ -108,57 +172,102 @@ export default function Library({
             profile={profile}
           />
         </View>
-      )}
-      <View style={{ flex: 1, display: tab === "recent" ? "flex" : "none" }}>
-        <Text
-          variant="titleSmall"
-          style={{ marginVertical: 16, color: "#51655F" }}
+        <View
+          style={{ width: pageWidth }}
+          accessibilityElementsHidden={tab !== "recent"}
+          importantForAccessibility={
+            tab === "recent" ? "auto" : "no-hide-descendants"
+          }
         >
-          仅保存在本机
-        </Text>
-        {failed ? (
-          <Button onPress={refresh}>读取失败，点此重试</Button>
-        ) : !books ? (
-          <ActivityIndicator />
-        ) : !books.length ? (
           <View
             style={{
-              flex: 1,
-              justifyContent: "center",
+              flexDirection: "row",
               alignItems: "center",
-              gap: 14,
-              paddingBottom: 70,
+              justifyContent: "space-between",
+              flexWrap: "wrap",
             }}
           >
-            <Icon
-              source="book-open-page-variant-outline"
-              color="#006957"
-              size={52}
-            />
-            <Text variant="titleMedium">还没有阅读记录</Text>
-            <Text style={{ color: "#51655F" }}>读过的漫画会显示在这里</Text>
-            <Button mode="contained-tonal" onPress={home}>
-              去首页看看
-            </Button>
+            <Text
+              variant="titleSmall"
+              style={{ marginVertical: 16, color: colors.onSurfaceVariant }}
+            >
+              仅保存在本机
+            </Text>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              {sort.menu}
+              {!!books?.length && (
+                <IconButton
+                  style={{ margin: 0 }}
+                  icon="delete-sweep-outline"
+                  accessibilityLabel="清空阅读历史"
+                  onPress={() => confirmRemoval()}
+                />
+              )}
+            </View>
           </View>
-        ) : (
-          <FlatList
-            key={columns}
-            numColumns={columns}
-            data={books}
-            keyExtractor={(item) => item.book.path}
-            renderItem={({ item }) => (
-              <ShelfBook
-                book={item.book}
-                progress={item}
-                columns={columns}
-                origin={origin}
-                select={select}
+          {failed ? (
+            <Button onPress={refresh}>读取失败，点此重试</Button>
+          ) : !books ? (
+            <ActivityIndicator />
+          ) : !books.length ? (
+            <View
+              style={{
+                flex: 1,
+                justifyContent: "center",
+                alignItems: "center",
+                gap: 14,
+                paddingBottom: 70,
+              }}
+            >
+              <Icon
+                source="book-open-page-variant-outline"
+                color={colors.primary}
+                size={52}
               />
-            )}
-          />
-        )}
-      </View>
+              <Text variant="titleMedium">还没有阅读记录</Text>
+              <Text style={{ color: colors.onSurfaceVariant }}>
+                读过的漫画会显示在这里
+              </Text>
+              <Button mode="contained-tonal" onPress={home}>
+                去首页看看
+              </Button>
+            </View>
+          ) : (
+            <FlatList
+              key={columns + sort.order}
+              numColumns={columns}
+              data={sorted(books, sort.order, (item) => ({
+                title: item.book.title,
+                updated: dates.get(item.book.path) || item.book.updated,
+                added: item.addedAt ?? item.time,
+                read: item.time,
+              }))}
+              ListFooterComponent={
+                <Text
+                  style={{
+                    textAlign: "center",
+                    color: colors.onSurfaceVariant,
+                    marginBottom: 16,
+                  }}
+                >
+                  长按作品可删除单条记录
+                </Text>
+              }
+              keyExtractor={(item) => item.book.path}
+              renderItem={({ item }) => (
+                <ShelfBook
+                  book={item.book}
+                  progress={item}
+                  onRemove={() => confirmRemoval(item.book)}
+                  columns={columns}
+                  origin={origin}
+                  select={select}
+                />
+              )}
+            />
+          )}
+        </View>
+      </ScrollView>
     </View>
   );
 }

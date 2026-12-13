@@ -1,3 +1,5 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "react-native-paper";
 import React from "react";
 import { ScrollView, View } from "react-native";
 import { Text, Chip, Button, Switch } from "react-native-paper";
@@ -13,6 +15,8 @@ export default function PreferencesPanel({
   update: (changes: Partial<Preferences>) => void;
   close: () => void;
 }) {
+  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const choices = (
     key: keyof Preferences,
     values: [string, string | number][],
@@ -37,7 +41,9 @@ export default function PreferencesPanel({
         justifyContent: "space-between",
       }}
     >
-      <Text variant="bodyLarge">{label}</Text>
+      <Text variant="bodyLarge" style={{ flex: 1 }}>
+        {label}
+      </Text>
       <Switch
         value={Boolean(preferences[key])}
         onValueChange={(value) => update({ [key]: value })}
@@ -53,10 +59,11 @@ export default function PreferencesPanel({
         maxWidth: 600,
         maxHeight: "88%",
         alignSelf: "center",
-        backgroundColor: "#F6FAF7",
+        backgroundColor: colors.background,
         borderTopLeftRadius: 26,
         borderTopRightRadius: 26,
         padding: 20,
+        paddingBottom: Math.max(20, insets.bottom + 8),
       }}
     >
       <View
@@ -67,7 +74,9 @@ export default function PreferencesPanel({
           marginBottom: 10,
         }}
       >
-        <Text variant="titleLarge">阅读设置 · 仅本作品</Text>
+        <Text variant="titleLarge" style={{ flex: 1 }}>
+          全局阅读设置
+        </Text>
         <Button onPress={close}>完成</Button>
       </View>
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 28 }}>
@@ -129,8 +138,8 @@ export default function PreferencesPanel({
           maximumValue={1}
           value={preferences.brightness < 0 ? 0.5 : preferences.brightness}
           onSlidingComplete={(brightness) => update({ brightness })}
-          minimumTrackTintColor="#006957"
-          thumbTintColor="#006957"
+          minimumTrackTintColor={colors.primary}
+          thumbTintColor={colors.primary}
         />
       </ScrollView>
     </View>

@@ -1,3 +1,6 @@
+import { useTheme } from "react-native-paper";
+import Downloads from "./Downloads";
+import { restoreDownloads } from "../utils/downloadQueue";
 import ScreenTransition from "./ScreenTransition";
 import Explore from "./Explore";
 import BackPreview from "./BackPreview";
@@ -25,22 +28,37 @@ const routes = [
 ];
 
 export default function Navigation() {
+  const { colors } = useTheme();
+  const layer = [
+    StyleSheet.absoluteFill,
+    { backgroundColor: colors.background },
+  ];
   const [site, setSite] = useState<Site>();
   const [search, setSearch] = useState(false);
   const [groups, setGroups] = useState<FilterGroup[]>([]);
   const [category, setCategory] = useState<{ tag?: Tag; revision: number }>();
   const [retry, setRetry] = useState(0);
+  const [downloads, setDownloads] = useState(false);
   const [settings, setSettings] = useState(false);
   const [revision, updateShelf] = useState(0);
   const [index, setIndex] = useState(0);
+  const [onlineSite, setOnlineSite] = useState<Site>();
+  const [resumePath, setResumePath] = useState<string>();
   const [selected, select] = useState<Comic>();
   useEffect(() => {
+    void restoreDownloads();
     AsyncStorage.getItem(siteKey)
       .then((saved) => setSite(saved === "tw" ? "tw" : "www"))
       .catch(() => setSite("www"));
   }, []);
   useEffect(() => {
-    if (settings || selected || index === 0 || (index === 1 && groups.length))
+    if (
+      downloads ||
+      settings ||
+      selected ||
+      index === 0 ||
+      (index === 1 && groups.length)
+    )
       return;
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
@@ -50,14 +68,18 @@ export default function Navigation() {
       },
     );
     return () => subscription.remove();
-  }, [index, selected, settings, groups.length]);
+  }, [index, selected, settings, groups.length, downloads]);
   if (!site) return <ActivityIndicator />;
   const origin = "https://" + site + ".manhuagui.com";
   const home = () => {
     setSearch(false);
     setIndex(0);
   };
-  const close = () => select(undefined);
+  const close = () => {
+    setResumePath(undefined);
+    select(undefined);
+    setOnlineSite(undefined);
+  };
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
@@ -78,6 +100,11 @@ export default function Navigation() {
           >
             {index === 0 && !search && !selected && <ScreenTransition />}
             <Discover
+              visible={index === 0 && !selected && !search}
+              resume={(record) => {
+                setResumePath(record.path);
+                select(record.book);
+              }}
               key={site + retry}
               site={site}
               select={select}
@@ -126,28 +153,56 @@ export default function Navigation() {
           )}
           {index > 1 && (
             <View key={index} collapsable={false} style={layer}>
-              {!selected && !settings && <ScreenTransition />}
-              {index === 2 ? (
-                <Library
-                  revision={revision}
-                  site={site}
-                  origin={origin}
-                  select={select}
-                  home={home}
-                  visible={!selected}
-                  profile={() => setIndex(3)}
-                />
-              ) : (
-                <Profile site={site} settings={() => setSettings(true)} />
+              <View collapsable={false} style={{ flex: 1 }}>
+                {!downloads && !selected && !settings && <ScreenTransition />}
+                {index === 2 ? (
+                  <Library
+                    revision={revision}
+                    site={site}
+                    origin={origin}
+                    select={select}
+                    home={home}
+                    visible={!selected}
+                    profile={() => setIndex(3)}
+                  />
+                ) : downloads ? (
+                  <Downloads
+                    active={!selected}
+                    online={(task) => {
+                      setOnlineSite(task.site);
+                      select(task.book);
+                    }}
+                    close={() => setDownloads(false)}
+                  />
+                ) : (
+                  <Profile
+                    downloads={() => setDownloads(true)}
+                    site={site}
+                    settings={() => setSettings(true)}
+                  />
+                )}
+              </View>
+              {!downloads && !selected && !settings && (
+                <BackPreview close={home} />
               )}
-              {!selected && !settings && <BackPreview close={home} />}
             </View>
           )}
         </View>
         {selected && (
           <View style={StyleSheet.absoluteFill}>
             <Details
+              resumePath={resumePath}
               key={site + selected.path}
+              manage={() => {
+                close();
+                setSearch(false);
+                setIndex(3);
+                setDownloads(true);
+              }}
+              selectRelated={(comic) => {
+                setResumePath(undefined);
+                select(comic);
+              }}
               comic={selected}
               showTag={(value) => {
                 close();
@@ -158,8 +213,8 @@ export default function Navigation() {
                 }));
                 setIndex(1);
               }}
-              origin={origin}
-              site={site}
+              origin={"https://" + (onlineSite ?? site) + ".manhuagui.com"}
+              site={onlineSite ?? site}
               changed={() => updateShelf((value) => value + 1)}
               close={close}
             />
@@ -186,6 +241,7 @@ export default function Navigation() {
         navigationState={{ index, routes }}
         onTabPress={({ route }) => {
           close();
+          setDownloads(false);
           setSettings(false);
           setSearch(false);
 
@@ -197,15 +253,14 @@ export default function Navigation() {
           <Icon source={route.icon} size={24} color={color} />
         )}
         safeAreaInsets={{ bottom: 0, left: 0, right: 0 }}
-        activeColor="#006957"
-        inactiveColor="#51655F"
+        activeColor={colors.primary}
+        inactiveColor={colors.onSurfaceVariant}
         style={{
-          backgroundColor: "#EDF5F0",
+          backgroundColor: colors.tertiaryContainer,
           borderTopWidth: 1,
-          borderTopColor: "#DDE9E2",
+          borderTopColor: colors.outlineVariant,
         }}
       />
     </View>
   );
 }
-const layer = [StyleSheet.absoluteFill, { backgroundColor: "#F6FAF7" }];

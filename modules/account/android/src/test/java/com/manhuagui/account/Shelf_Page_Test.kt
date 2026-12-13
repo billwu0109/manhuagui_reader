@@ -7,7 +7,7 @@ class Shelf_Page_Test {
   private val row =
     """<div class="dy_content_li"><a href="/comic/123/"><img src="//cf.mhgui.com/cpic/s/123.jpg"></a>
  <h3><a href="/comic/123/">测试 &amp; 标题</a></h3>
- <em><a href="/comic/123/45.html">第45话</a></em><em><a href="/comic/123/2.html">第2话</a></em>
+ <em><a href="/comic/123/45.html">第45话</a></em><em>2026-09-03</em><em><a href="/comic/123/2.html">第2话</a></em>
  <a href="/comic/123/">开始阅读</a><a href="javascript:;">取消订阅</a></div>"""
 
   @Test
@@ -18,7 +18,13 @@ class Shelf_Page_Test {
     assertEquals(2, parsed.next)
     val book = parsed.books.single()
     assertEquals("测试 & 标题", book["title"])
+    assertEquals("2026-09-03", book["updated"])
     assertEquals("第45话", book["chapter"])
+    assertEquals("/comic/123/45.html", book["latestPath"])
+    assertEquals(
+      "",
+      Shelf_Page.parse(row.replace("45.html", "../45.html"), 1).books.single()["latestPath"],
+    )
     assertEquals("https://cf.mhgui.com/cpic/s/123.jpg", book["cover"])
     assertEquals(0, Shelf_Page.parse(row, 2).next)
   }

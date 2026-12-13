@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import { useTheme } from "react-native-paper";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import React, { useEffect, useState } from "react";
 import { View, ScrollView } from "react-native";
 import { Text, Button, Chip, IconButton } from "react-native-paper";
 import { SortOrder } from "./SortOrder";
@@ -25,6 +27,14 @@ export default function Categories({
   apply: () => void;
   edit: () => void;
 }) {
+  const { colors } = useTheme();
+  const [list, setList] = useState<boolean>();
+  const layoutKey = "preferences.categoryLayout";
+  useEffect(() => {
+    AsyncStorage.getItem(layoutKey)
+      .then((saved) => setList(saved === "list"))
+      .catch(() => setList(false));
+  }, []);
   const [order, setOrder] = useState<Order>("人气");
   const [draft, setDraft] = useState<string[]>([]);
   const [values, setValues] = useState<string[]>(() =>
@@ -53,12 +63,26 @@ export default function Categories({
       >
         <IconButton
           icon="arrow-left"
+          size={30}
           accessibilityLabel="返回"
           onPress={close}
         />
         <Text variant="titleLarge" style={{ flex: 1, fontWeight: "700" }}>
           分类
         </Text>
+        {!editing && (
+          <IconButton
+            icon={list ? "view-grid-outline" : "format-list-bulleted"}
+            accessibilityLabel={list ? "切换为网格" : "切换为列表"}
+            disabled={list === undefined}
+            onPress={() => {
+              setList(!list);
+              AsyncStorage.setItem(layoutKey, list ? "grid" : "list").catch(
+                () => {},
+              );
+            }}
+          />
+        )}
         {editing ? (
           <Button onPress={() => setDraft([])}>重置</Button>
         ) : (
@@ -99,7 +123,9 @@ export default function Categories({
                           selected={selected}
                           showSelectedCheck={false}
                           style={{
-                            backgroundColor: selected ? "#A3EAD4" : "#E6EFEB",
+                            backgroundColor: selected
+                              ? colors.primaryContainer
+                              : colors.surfaceVariant,
                             borderRadius: 18,
                           }}
                           onPress={() =>
@@ -135,11 +161,17 @@ export default function Categories({
       )}
       {applied && (
         <View style={{ flex: 1, display: editing ? "none" : "flex" }}>
-          <Text style={{ color: "#006957", marginHorizontal: 4 }}>
+          <Text style={{ color: colors.primary, marginHorizontal: 4 }}>
             {summary || "全部漫画"}
           </Text>
           <SortOrder order={order} select={setOrder} />
-          <CatalogGrid key={path} path={path} site={site} select={select} />
+          <CatalogGrid
+            list={list}
+            key={path}
+            path={path}
+            site={site}
+            select={select}
+          />
         </View>
       )}
     </>

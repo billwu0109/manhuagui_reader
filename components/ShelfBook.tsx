@@ -1,3 +1,4 @@
+import { useTheme } from "react-native-paper";
 import { Image, Pressable, View } from "react-native";
 import { Icon, ProgressBar, Text } from "react-native-paper";
 import type { Comic } from "../utils/catalog";
@@ -7,16 +8,25 @@ import { readerHeaders } from "../utils/network";
 export default function ShelfBook({
   book,
   progress,
+  subtitle,
+  onRemove,
+  updateLine,
+  highlighted,
   columns,
   select,
   origin,
 }: {
   book: Comic;
   progress?: Progress;
+  subtitle?: string;
+  onRemove?: () => void;
+  updateLine?: string;
+  highlighted?: boolean;
   columns: number;
   select: (book: Comic) => void;
   origin: string;
 }) {
+  const { colors } = useTheme();
   const grid = columns > 1;
   const cover = grid
     ? { width: "100%" as const, aspectRatio: 0.71 }
@@ -25,6 +35,10 @@ export default function ShelfBook({
     <Pressable
       accessibilityRole="button"
       onPress={() => select(book)}
+      onLongPress={onRemove}
+      accessibilityHint={
+        onRemove ? "长按删除这部漫画的本机阅读记录" : undefined
+      }
       style={{
         width: (100 / columns + "%") as `${number}%`,
         flexDirection: grid ? "column" : "row",
@@ -39,7 +53,7 @@ export default function ShelfBook({
           cover,
           {
             borderRadius: 12,
-            backgroundColor: "#E2EDE7",
+            backgroundColor: colors.surfaceVariant,
             alignItems: "center",
             justifyContent: "center",
             overflow: "hidden",
@@ -66,16 +80,34 @@ export default function ShelfBook({
         >
           {book.title}
         </Text>
+        {!!updateLine && (
+          <Text
+            numberOfLines={1}
+            variant={grid ? "bodySmall" : "bodyMedium"}
+            style={{
+              color: highlighted ? colors.error : colors.onSurfaceVariant,
+              fontWeight: highlighted ? "700" : "400",
+            }}
+          >
+            {updateLine}
+          </Text>
+        )}
         <Text
           variant={grid ? "bodySmall" : "bodyMedium"}
-          numberOfLines={1}
-          style={{ color: "#43665C" }}
+          numberOfLines={updateLine ? 2 : 1}
+          style={{ color: colors.onSurfaceVariant }}
         >
-          {progress
-            ? progress.title + " · 第 " + (progress.page + 1) + " 页"
-            : book.chapter
-              ? (grid ? "" : "更新至 ") + book.chapter
-              : "暂无更新信息"}
+          {subtitle
+            ? subtitle
+            : progress
+              ? (updateLine ? "上次读到 " : "") +
+                progress.title +
+                " · 第 " +
+                (progress.page + 1) +
+                " 页"
+              : book.chapter
+                ? (grid ? "" : "更新至 ") + book.chapter
+                : "暂无更新信息"}
         </Text>
         {progress && (
           <ProgressBar
@@ -86,7 +118,13 @@ export default function ShelfBook({
           />
         )}
       </View>
-      {!grid && <Icon source="chevron-right" size={24} color="#51655F" />}
+      {!grid && (
+        <Icon
+          source="chevron-right"
+          size={24}
+          color={colors.onSurfaceVariant}
+        />
+      )}
     </Pressable>
   );
 }

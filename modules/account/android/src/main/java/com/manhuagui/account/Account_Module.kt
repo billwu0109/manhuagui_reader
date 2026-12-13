@@ -8,6 +8,15 @@ class Account_Module : Module() {
   private val sessions = mutableMapOf<String, Site_Session>()
   private val remembered = mutableSetOf<String>()
 
+  private fun additions(site: String) =
+    sessions[site]?.profile?.username?.let { name ->
+      val account = java.util.UUID.nameUUIDFromBytes("$site/$name".toByteArray())
+      appContext.reactContext?.getSharedPreferences(
+        "shelf.$account",
+        android.content.Context.MODE_PRIVATE,
+      )
+    }
+
   override fun definition() = ModuleDefinition {
     Name("ManhuaguiAccount")
     AsyncFunction("profile") { site: String ->
@@ -23,13 +32,33 @@ class Account_Module : Module() {
         }
       }
     }
+    AsyncFunction("reactToBook") { site: String, id: String, comment: String?, stars: Int ->
+      operate(site) { storage ->
+        val session = restore(site, storage) ?: Site_Session(site)
+        session.reactToBook(id, comment, stars)
+      }
+    }
+    AsyncFunction("postComment") { site: String, id: String, content: String, parent: String ->
+      operate(site) { storage ->
+        val session = restore(site, storage) ?: return@operate "guest"
+        val status = session.checkShelf()
+        if (status == "expired") forget(site, storage)
+        if (status != "active") return@operate status
+        session.postComment(id, content, parent)
+      }
+    }
     AsyncFunction("subscription") { site: String, id: String, desired: Boolean? ->
       operate(site) { storage ->
         val session = restore(site, storage) ?: return@operate "guest"
+        if (desired != null && session.profile == null) session.shelf(1, false, true)
         val status = session.subscription(id, desired)
         if (status == "expired") forget(site, storage)
         else if (status != "unknown") {
           sessions[site] = session
+          if (desired == true && status == "subscribed")
+            additions(site)?.edit()?.putLong("/comic/$id/", System.currentTimeMillis())?.apply()
+          if (desired == false && status == "available")
+            additions(site)?.edit()?.remove("/comic/$id/")?.apply()
           if (site in remembered) storage.save(session.persistentCookies())
         }
         status
@@ -39,11 +68,14 @@ class Account_Module : Module() {
       operate(site) { storage ->
         val result = readShelf(site, storage, page, refresh)
         if (result.status != "active") result.status
-        else
-          JSONObject()
-            .put("books", org.json.JSONArray(result.books))
-            .put("next", result.next)
-            .toString()
+        else {
+          val dates = additions(site)
+          val books =
+            result.books.map { book ->
+              book + ("addedAt" to (dates?.getLong(book.getValue("path"), 0L) ?: 0L))
+            }
+          JSONObject().put("books", org.json.JSONArray(books)).put("next", result.next).toString()
+        }
       }
     }
     AsyncFunction("login") { site: String, username: String, password: String, remember: Boolean ->

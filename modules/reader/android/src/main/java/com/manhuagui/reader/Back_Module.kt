@@ -27,9 +27,13 @@ class Back_Preview(context: Context, appContext: AppContext) : ExpoView(context,
   val onCommitBack by EventDispatcher()
   var previewEnabled = false
   private var screen: View? = null
+  private var direction = 1
+  private var committing = false
   private val callback =
     object : OnBackPressedCallback(true) {
       override fun handleOnBackStarted(backEvent: BackEventCompat) {
+        if (!previewEnabled || committing) return
+        direction = if (backEvent.swipeEdge == BackEventCompat.EDGE_LEFT) 1 else -1
         screen?.apply {
           animate().cancel()
           alpha = 1f
@@ -38,9 +42,9 @@ class Back_Preview(context: Context, appContext: AppContext) : ExpoView(context,
       }
 
       override fun handleOnBackProgressed(backEvent: BackEventCompat) {
-        if (!previewEnabled) return
+        if (!previewEnabled || committing) return
         val progress = backEvent.progress.coerceIn(0f, 1f)
-        val direction = if (backEvent.swipeEdge == BackEventCompat.EDGE_LEFT) 1 else -1
+        direction = if (backEvent.swipeEdge == BackEventCompat.EDGE_LEFT) 1 else -1
         screen?.apply {
           translationX = direction * width * 0.24f * progress
           scaleX = 1f - 0.1f * progress
@@ -49,11 +53,37 @@ class Back_Preview(context: Context, appContext: AppContext) : ExpoView(context,
       }
 
       override fun handleOnBackCancelled() {
+        if (committing) return
         screen?.animate()?.translationX(0f)?.scaleX(1f)?.scaleY(1f)?.setDuration(150)?.start()
       }
 
       override fun handleOnBackPressed() {
-        onCommitBack(emptyMap<String, Any>())
+        if (committing) return
+        val target = screen
+        if (
+          !previewEnabled ||
+            target == null ||
+            target.width == 0 ||
+            !android.animation.ValueAnimator.areAnimatorsEnabled()
+        ) {
+          onCommitBack(emptyMap<String, Any>())
+          return
+        }
+        committing = true
+        val progress =
+          (kotlin.math.abs(target.translationX) / (target.width * 0.24f)).coerceIn(0f, 1f)
+        target.animate().cancel()
+        target
+          .animate()
+          .translationX(direction * target.width * 0.36f)
+          .translationY(0f)
+          .scaleX(0.88f)
+          .scaleY(0.88f)
+          .alpha(0f)
+          .setDuration((195 - 75 * progress).toLong())
+          .setInterpolator(android.view.animation.DecelerateInterpolator())
+          .withEndAction { if (screen === target) onCommitBack(emptyMap<String, Any>()) }
+          .start()
       }
     }
 
@@ -68,8 +98,10 @@ class Back_Preview(context: Context, appContext: AppContext) : ExpoView(context,
 
   override fun onDetachedFromWindow() {
     callback.remove()
+    committing = false
     screen?.apply {
       animate().cancel()
+      alpha = 1f
       translationX = 0f
       scaleX = 1f
       scaleY = 1f

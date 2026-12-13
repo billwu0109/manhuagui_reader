@@ -1,3 +1,4 @@
+import { useTheme } from "react-native-paper";
 import React, { useState, useEffect, useRef } from "react";
 import { requireNativeModule } from "expo";
 import {
@@ -41,7 +42,7 @@ const account = requireNativeModule<{
 const messages = {
   expired: "登录已过期，请重新登录。",
   rejected: "网站未接受登录，请检查账号和密码。请勿频繁尝试。",
-  verification: "网站要求额外验证，请先在官网检查账号状态。",
+  verification: "网站要求额外验证，请先在网站检查账号状态。",
   unknown: "暂时无法确认登录状态。请检查网络，稍后重试。",
   temporary: "已登录，但无法保存登录状态。关闭应用后可能需要重新登录。",
   active: "",
@@ -50,6 +51,7 @@ const messages = {
 
 type Member = { username: string; avatar: string };
 function Identity({ member }: { member: Member }) {
+  const { colors } = useTheme();
   const [broken, setBroken] = useState(false);
   return (
     <View style={{ alignItems: "center", gap: 10 }}>
@@ -59,7 +61,7 @@ function Identity({ member }: { member: Member }) {
             width: 72,
             height: 72,
             borderRadius: 36,
-            backgroundColor: "#C9ECDC",
+            backgroundColor: colors.secondaryContainer,
           }}
           source={{ uri: member.avatar, headers: readerHeaders }}
           onError={() => setBroken(true)}
@@ -76,10 +78,13 @@ function Identity({ member }: { member: Member }) {
 export default function Account({
   site,
   afterLogin,
+  actionLabel = "登录后订阅",
 }: {
   site: Site;
+  actionLabel?: string;
   afterLogin?: () => void;
 }) {
+  const { colors } = useTheme();
   const [member, setMember] = useState<Member>();
   useEffect(() => {
     if (!afterLogin) void run("status");
@@ -162,7 +167,6 @@ export default function Account({
               </Text>
             </>
           )}
-          <Text variant="bodyMedium">https://{site}.manhuagui.com</Text>
         </>
       )}
       <Button
@@ -174,7 +178,7 @@ export default function Account({
           void run("status");
         }}
       >
-        {afterLogin ? "登录后订阅" : "漫画柜账号"}
+        {afterLogin ? actionLabel : "漫画柜账号"}
       </Button>
       {open && (
         <Modal transparent animationType="fade" onRequestClose={close}>
@@ -195,13 +199,13 @@ export default function Account({
                 padding: 22,
                 gap: 12,
                 borderRadius: 28,
-                backgroundColor: "#F6FAF7",
+                backgroundColor: colors.background,
               }}
             >
               <Text variant="headlineSmall">
                 {signedIn ? "我的账号" : "登录漫画柜"}
               </Text>
-              <Text style={{ color: "#006957" }}>
+              <Text style={{ color: colors.primary }}>
                 https://{site}.manhuagui.com
               </Text>
               {busy ? (
@@ -212,7 +216,9 @@ export default function Account({
                   {!!messages[status] && (
                     <Text
                       accessibilityLiveRegion="polite"
-                      style={{ color: signedIn ? "#006957" : "#9B3623" }}
+                      style={{
+                        color: signedIn ? colors.primary : colors.error,
+                      }}
                     >
                       {messages[status]}
                     </Text>

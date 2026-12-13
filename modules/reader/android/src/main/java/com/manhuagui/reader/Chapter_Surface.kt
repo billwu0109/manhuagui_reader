@@ -1,5 +1,6 @@
 package com.manhuagui.reader
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.*
 import android.net.ConnectivityManager
@@ -119,10 +120,17 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
     requestFocus()
   }
 
+  var controlsVisible = false
+    set(value) {
+      if (field == value) return
+      field = value
+      if (isAttachedToWindow) applyWindow(true)
+    }
+
   private fun applyWindow(active: Boolean) {
     val window = appContext.currentActivity?.window ?: return
     val controller = WindowCompat.getInsetsController(window, this)
-    if (active) {
+    if (active && !controlsVisible) {
       // Hiding the gesture bar makes the first edge swipe reveal system bars and turn a page.
       val edges =
         androidx.core.view.ViewCompat.getRootWindowInsets(this)
@@ -162,6 +170,7 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
   }
 
   override fun onDetachedFromWindow() {
+    resetSlide()
     scroller.forceFinished(true)
     store.reset()
     applyWindow(false)
@@ -184,6 +193,7 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
   private fun go(target: Int) {
     if (pages.isEmpty()) return
     scroller.forceFinished(true)
+    resetSlide()
     page = target.coerceIn(pages.indices)
     preloadPrevious = !metered
     alignOnLoad = true
@@ -195,11 +205,54 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
     invalidate()
   }
 
+  private var slide = 0f
+  private var animation: ValueAnimator? = null
+  private val forwardSign
+    get() = if (mode == "rtl") 1 else -1
+
+  private fun resetSlide() {
+    animation?.removeAllListeners()
+    animation?.cancel()
+    animation = null
+    slide = 0f
+    invalidate()
+  }
+
+  private fun neighbor(direction: Int): Int? {
+    if (direction < 0 && page == 0) return null
+    return (page + direction * step).coerceAtLeast(0).takeIf { it in pages.indices }
+  }
+
+  private fun settle(direction: Int) {
+    val target = if (direction == 0) null else neighbor(direction)
+    val end = if (target == null) 0f else width.toFloat() * direction * forwardSign
+    val animator = ValueAnimator.ofFloat(slide, end)
+    animation = animator
+    animator.duration = (100 + 140 * abs(end - slide) / max(1, width)).toLong()
+    animator.interpolator = android.view.animation.DecelerateInterpolator()
+    animator.addUpdateListener {
+      slide = it.animatedValue as Float
+      invalidate()
+    }
+    animator.addListener(
+      object : android.animation.AnimatorListenerAdapter() {
+        override fun onAnimationEnd(value: android.animation.Animator) {
+          animation = null
+          slide = 0f
+          if (target != null) go(target)
+          else if (direction != 0) emit(if (direction > 0) "next" else "previous")
+        }
+      }
+    )
+    animator.start()
+  }
+
   private fun turn(direction: Int) {
-    if (pages.isEmpty()) return
-    val target = page + step * direction
-    if (target >= pages.size) emit("next")
-    else if (target < 0 && page == 0) emit("previous") else go(target)
+    if (pages.isEmpty() || animation != null) return
+    val target = neighbor(direction)
+    if (target == null && slide == 0f) emit(if (direction > 0) "next" else "previous")
+    else if (!continuous && scale == 1f && width > 0) settle(direction)
+    else if (target != null) go(target)
   }
 
   private fun pageHeight(index: Int) = max(height / 5f, width * (ratios[index] ?: 1.43f))
@@ -229,9 +282,9 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
     invalidate()
   }
 
-  private fun frame(index: Int): RectF {
+  private fun frame(index: Int, first: Int = page): RectF {
     val slot = width.toFloat() / step
-    val start = if (step == 1) 0f else if ((index == page) == (mode == "rtl")) slot else 0f
+    val start = if (step == 1) 0f else if ((index == first) == (mode == "rtl")) slot else 0f
     val ratio = ratios[index] ?: 1.43f
     val w =
       when {
@@ -242,7 +295,7 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
       }
     val h = w * ratio
     val left =
-      if (step == 2 && page < pages.lastIndex) {
+      if (step == 2 && first < pages.lastIndex) {
         if (start == 0f) slot - w else slot
       } else start + (slot - w) / 2
     val top = (height - h) / 2
@@ -273,6 +326,7 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
 
   override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
     super.onSizeChanged(w, h, oldw, oldh)
+    resetSlide()
     if (oldw > 0) offset *= w.toFloat() / oldw
     scale = 1f
     horizontal = 0f
@@ -307,17 +361,43 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
     val wanted = visible.keys.toMutableSet()
     if (preloadPrevious) wanted.add(page - 1)
     wanted.add(visible.keys.last() + 1)
+    val adjacent = if (slide == 0f) null else neighbor(slide.sign.toInt() * forwardSign)
+    val incoming = linkedMapOf<Int, RectF>()
+    if (adjacent != null) {
+      for (index in adjacent until min(adjacent + step, pages.size)) {
+        incoming[index] = frame(index, adjacent)
+        wanted.add(index)
+      }
+    }
     store.retain(wanted)
     for (index in wanted) if (index in pages.indices)
       store.request(index, pages[index], origin, agent, crop)
     canvas.save()
+    canvas.translate(slide, 0f)
+    canvas.clipRect(0, 0, width, height)
     canvas.translate(horizontal, vertical)
     canvas.scale(scale, scale, width / 2f, height / 2f)
-    for ((index, rect) in visible) {
+    drawPages(canvas, visible, true)
+    canvas.restore()
+    if (adjacent != null) {
+      canvas.save()
+      canvas.translate(slide - slide.sign * width, 0f)
+      canvas.clipRect(0, 0, width, height)
+      if (step == 1) {
+        val rect = incoming.getValue(adjacent)
+        canvas.translate(max(0f, -rect.left) * -forwardSign, max(0f, -rect.top))
+      }
+      drawPages(canvas, incoming, false)
+      canvas.restore()
+    }
+  }
+
+  private fun drawPages(canvas: Canvas, frames: Map<Int, RectF>, current: Boolean) {
+    for ((index, rect) in frames) {
       val image = store[index]
       if (image != null) image.draw(canvas, rect, paint)
       else {
-        if (index in store.failures) failedFrames.add(rect)
+        if (current && index in store.failures) failedFrames.add(rect)
         val message =
           if (index in store.failures) "第 ${index+1} 页加载失败 · 点击重试" else "加载中  ${index+1}"
         canvas.drawText(
@@ -328,7 +408,6 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
         )
       }
     }
-    canvas.restore()
   }
 
   private val pinch =
@@ -386,7 +465,19 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
           dy: Float,
         ): Boolean {
           if (multiTouch) return true
-          if (continuous && scale == 1f) scroll(dy)
+          val distance = event.x - startX
+          if (
+            !continuous &&
+              scale == 1f &&
+              frame(page).width() <= width + 1 &&
+              (slide != 0f || abs(distance) > abs(event.y - startY))
+          ) {
+            val direction = distance.sign.toInt() * forwardSign
+            slide =
+              if (neighbor(direction) == null) distance * 0.2f
+              else distance.coerceIn(-width.toFloat(), width.toFloat())
+            invalidate()
+          } else if (continuous && scale == 1f) scroll(dy)
           else {
             horizontal -= dx
             vertical -= dy
@@ -425,22 +516,29 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
   private var startedAtEnd = false
 
   override fun onTouchEvent(event: MotionEvent): Boolean {
-    if (pages.isEmpty()) return true
+    if (pages.isEmpty() || animation != null) return true
     if (event.actionMasked == MotionEvent.ACTION_DOWN) {
       startX = event.x
       startY = event.y
       multiTouch = false
       startedAtEnd = page == pages.lastIndex && offset + height >= pageHeight(page) - 1
     }
-    if (event.pointerCount > 1) multiTouch = true
+    if (event.pointerCount > 1) {
+      multiTouch = true
+      if (slide != 0f) resetSlide()
+    }
+    if (event.actionMasked == MotionEvent.ACTION_CANCEL) resetSlide()
     pinch.onTouchEvent(event)
     gestures.onTouchEvent(event)
     if (event.actionMasked == MotionEvent.ACTION_UP && !multiTouch && scale == 1f) {
       val dx = event.x - startX
       val dy = event.y - startY
       if (continuous && startedAtEnd && dy < -65 * density) emit("next")
-      if (!continuous && abs(dx) > max(35 * density, abs(dy)) && frame(page).width() <= width + 1)
-        turn(if ((dx < 0) == (mode == "ltr")) 1 else -1)
+      if (!continuous && slide != 0f) {
+        if (abs(dx) > max(35 * density, abs(dy)) && dx * slide > 0)
+          turn(dx.sign.toInt() * forwardSign)
+        else settle(0)
+      }
     }
     return true
   }

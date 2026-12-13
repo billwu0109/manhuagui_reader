@@ -113,3 +113,10 @@ test("encoded paths cannot introduce extra segments", () => {
   ])
     assert.throws(() => chapterPages(fixture(change), path));
 });
+
+test("region-limited chapter pages require an eligible site response", () => {
+  const html = fixture({ block_cc: "JP" });
+  assert.throws(() => chapterPages(html, path));
+  assert.throws(() => chapterPages(html, path, undefined, "JP"));
+  assert.equal(chapterPages(html, path, undefined, "CA").length, 2);
+});

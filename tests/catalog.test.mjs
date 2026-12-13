@@ -163,3 +163,29 @@ test("chapter search matches padded numbers across groups without substring coll
   assert.equal(searchChapters(groups, "012话")[0].path, "1");
   assert.deepEqual(searchChapters(groups, " "), []);
 });
+
+test("author links keep exact site IDs for coauthors and reject external destinations", () => {
+  const details = parseDetails(
+    '<ul class="detail-list"><li><a href="/author/3/">甲</a><a href="/author/4/">乙</a><a href="https://invalid.test/author/3/">甲</a></li></ul>',
+    "/comic/88/",
+  );
+  assert.deepEqual(details.authorLinks, [
+    { name: "甲", path: "/author/3/" },
+    { name: "乙", path: "/author/4/" },
+  ]);
+});
+test("author results reuse the book grid with validated next pages", () => {
+  const html = '<div class="book-result">' + sample + "</div>";
+  assert.equal(
+    parseCatalog(html + '<a href="/author/123/index_p2.html">下一頁</a>', true)
+      .next,
+    "/author/123/index_p2.html",
+  );
+  assert.equal(
+    parseCatalog(
+      html + '<a href="/author/123/../index_p2.html">下一頁</a>',
+      true,
+    ).next,
+    undefined,
+  );
+});

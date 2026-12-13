@@ -43,6 +43,51 @@ class Site_Session(site: String) : CookieJar {
   fun restore(data: String) =
     saveFromResponse(base, data.lines().mapNotNull { Cookie.parse(base, it) })
 
+  fun reactionRequest(id: String, comment: String?, stars: Int): Request.Builder {
+    require(id.matches(Regex("[0-9]+")))
+    val path =
+      if (comment != null) {
+        require(comment.matches(Regex("[0-9]+")) && stars == 0)
+        "/tools/submit_ajax.ashx?action=comment_support&comment_id=$comment"
+      } else {
+        require(stars in 1..5)
+        "/tools/vote.ashx?act=vote&bid=$id&s=$stars"
+      }
+    return Request.Builder()
+      .url(origin + path)
+      .header("Referer", "$origin/comic/$id/")
+      .header("X-Requested-With", "XMLHttpRequest")
+      .header("Cache-Control", "no-store")
+  }
+
+  fun reactToBook(id: String, comment: String?, stars: Int): String =
+    execute(reactionRequest(id, comment, stars)).use {
+      if (it.isSuccessful) it.peekBody(65536).string() else "unknown"
+    }
+
+  fun commentRequest(id: String, content: String, parent: String): Request.Builder {
+    require(id.matches(Regex("[0-9]+")) && parent.matches(Regex("[0-9]+")))
+    require(java.net.URLDecoder.decode(content, "UTF-8").trim().length in 1..1000)
+    // The website applies encodeURIComponent before form encoding.
+    val form =
+      FormBody.Builder()
+        .add("book_id", id)
+        .add("txtContent", content)
+        .add("to_comment_id", parent)
+        .build()
+    return Request.Builder()
+      .url("$origin/tools/submit_ajax.ashx?action=comment_add")
+      .header("Origin", origin)
+      .header("Referer", "$origin/comic/$id/")
+      .header("X-Requested-With", "XMLHttpRequest")
+      .post(form)
+  }
+
+  fun postComment(id: String, content: String, parent: String): String =
+    execute(commentRequest(id, content, parent)).use {
+      if (it.isSuccessful) it.peekBody(65536).string() else "unknown"
+    }
+
   fun submit(username: String, password: String, remember: Boolean): String {
     val form =
       FormBody.Builder()

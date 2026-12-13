@@ -16,15 +16,44 @@ export const defaults = {
 };
 export type Preferences = typeof defaults;
 export type Progress = {
+  addedAt?: number;
   path: string;
   title: string;
   page: number;
   time: number;
   total: number;
 };
+export const preferenceKey = "reader.settings.global";
+export async function readerPreferences(): Promise<Preferences> {
+  const saved = await readLocal<Preferences | null>(preferenceKey, null);
+  if (saved) return saved;
+  // Migrate once, independently of which title is opened after upgrading.
+  try {
+    const oldKeys = (await AsyncStorage.getAllKeys()).filter((key) =>
+      /^reader\.settings\/comic\/\d+\/$/.test(key),
+    );
+    let settings = defaults;
+    if (oldKeys.length) {
+      const legacy = new Map(await AsyncStorage.multiGet(oldKeys));
+      for (const record of await recentBooks()) {
+        const raw = legacy.get("reader.settings" + record.book.path);
+        if (!raw) continue;
+        try {
+          settings = { ...defaults, ...JSON.parse(raw) };
+          break;
+        } catch {
+          continue;
+        }
+      }
+    }
+    await AsyncStorage.setItem(preferenceKey, JSON.stringify(settings));
+    return settings;
+  } catch {
+    return defaults;
+  }
+}
 export function keysFor(path: string) {
   return {
-    preferences: "reader.settings" + path,
     last: "reader.last" + path,
   };
 }
@@ -118,4 +147,54 @@ export async function chapterProgress(paths: string[]) {
     }
   }
   return labels;
+}
+
+export async function removeHistory(bookPath?: string) {
+  if (bookPath !== undefined && !/^\/comic\/\d+\/$/.test(bookPath))
+    throw Error("无效漫画路径");
+  const keys = (await AsyncStorage.getAllKeys()).filter((key) => {
+    const path =
+      /^reader\.last(\/comic\/\d+\/)$/.exec(key)?.[1] ??
+      /^reader\.page(\/comic\/\d+\/)\d+\.html$/.exec(key)?.[1];
+    return path !== undefined && (bookPath === undefined || path === bookPath);
+  });
+  if (keys.length) await AsyncStorage.multiRemove(keys);
+}
+
+type ShelfEntry = { path: string; latestPath?: string; updated?: string };
+export async function subscriptionUpdates(
+  books: ShelfEntry[],
+  site: string,
+  recent: RecentBook[],
+) {
+  const latest = books.filter((book) => book.latestPath);
+  if (!latest.length) return new Set<string>();
+  const prefix = "subscription.latest." + site;
+  const [opened, records] = await Promise.all([
+    chapterProgress(latest.map((book) => book.latestPath!)),
+    AsyncStorage.multiGet(latest.map((book) => prefix + book.path)),
+  ]);
+  const previous = new Map(records);
+  const times = new Map(
+    recent.map((record) => [record.book.path, record.time]),
+  );
+  const updates = new Set<string>();
+  const changes: [string, string][] = [];
+  for (const book of latest) {
+    const key = prefix + book.path;
+    const baseline = previous.get(key);
+    const path = book.latestPath!;
+    const lastRead = times.get(book.path);
+    const newer =
+      lastRead &&
+      book.updated &&
+      book.updated >
+        new Date(lastRead + 8 * 3600000).toISOString().slice(0, 10);
+    // First observation establishes a baseline. Merely visiting details never acknowledges an update.
+    if (!opened.has(path) && (baseline ? baseline !== path : newer)) {
+      updates.add(book.path);
+    } else if (baseline !== path) changes.push([key, path]);
+  }
+  if (changes.length) await AsyncStorage.multiSet(changes);
+  return updates;
 }

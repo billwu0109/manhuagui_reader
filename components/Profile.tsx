@@ -1,3 +1,4 @@
+import { useTheme } from "react-native-paper";
 import { ScrollView, View } from "react-native";
 import { List, Text } from "react-native-paper";
 import Account from "./Account";
@@ -5,10 +6,13 @@ import type { Site } from "./Settings";
 export default function Profile({
   site,
   settings,
+  downloads,
 }: {
   site: Site;
   settings: () => void;
+  downloads: () => void;
 }) {
+  const { colors } = useTheme();
   return (
     <ScrollView
       contentContainerStyle={{
@@ -22,7 +26,7 @@ export default function Profile({
       </Text>
       <View
         style={{
-          backgroundColor: "#E0F3EA",
+          backgroundColor: colors.tertiaryContainer,
           borderRadius: 24,
           padding: 24,
           gap: 14,
@@ -32,12 +36,19 @@ export default function Profile({
         <Account key={site} site={site} />
       </View>
       <List.Item
+        title="下载管理"
+        description="任务队列与离线阅读"
+        left={(props) => <List.Icon {...props} icon="download-outline" />}
+        right={(props) => <List.Icon {...props} icon="chevron-right" />}
+        onPress={downloads}
+        style={{ backgroundColor: colors.surface, borderRadius: 18 }}
+      />
+      <List.Item
         title="设置"
-        description={"https://" + site + ".manhuagui.com"}
         left={(props) => <List.Icon {...props} icon="cog-outline" />}
         right={(props) => <List.Icon {...props} icon="chevron-right" />}
         onPress={settings}
-        style={{ backgroundColor: "white", borderRadius: 18 }}
+        style={{ backgroundColor: colors.surface, borderRadius: 18 }}
       />
     </ScrollView>
   );

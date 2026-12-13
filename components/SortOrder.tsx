@@ -1,3 +1,4 @@
+import { useTheme } from "react-native-paper";
 import { View, Keyboard } from "react-native";
 import { Chip } from "react-native-paper";
 import { orderNames, type Order } from "../utils/search";
@@ -8,6 +9,7 @@ export function SortOrder({
   order: Order;
   select: (order: Order) => void;
 }) {
+  const { colors } = useTheme();
   return (
     <View
       style={{
@@ -24,7 +26,8 @@ export function SortOrder({
           selected={name === order}
           showSelectedCheck={false}
           style={{
-            backgroundColor: order === name ? "#A3EAD4" : "#E6EFEB",
+            backgroundColor:
+              order === name ? colors.primaryContainer : colors.surfaceVariant,
             borderRadius: 18,
           }}
           onPress={() => {

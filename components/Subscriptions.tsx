@@ -1,3 +1,8 @@
+import { rememberUpdates } from "../utils/updateDates";
+import { subscriptionUpdates, type RecentBook } from "../utils/reading";
+import { sorted } from "../utils/bookSort";
+import { useBookSort } from "./BookSort";
+import { useTheme } from "react-native-paper";
 import ShelfBook from "./ShelfBook";
 import React, { useEffect, useRef, useState } from "react";
 import { FlatList, View } from "react-native";
@@ -6,6 +11,7 @@ import { requireNativeModule } from "expo";
 import type { Site } from "./Settings";
 import type { Comic } from "../utils/catalog";
 
+type Subscription = Comic & { addedAt?: number; latestPath?: string };
 const account = requireNativeModule<{
   subscriptions(site: Site, page: number, refresh: boolean): Promise<string>;
 }>("ManhuaguiAccount");
@@ -15,14 +21,35 @@ export default function Subscriptions({
   profile,
   columns,
   active,
+  recent,
 }: {
   site: Site;
   select: (book: Comic) => void;
   profile: () => void;
   columns: number;
   active: boolean;
+  recent: RecentBook[];
 }) {
-  const [books, setBooks] = useState<Comic[]>([]);
+  const { colors } = useTheme();
+  const [books, setBooks] = useState<Subscription[]>([]);
+  const [updates, setUpdates] = useState(new Set<string>());
+  useEffect(() => {
+    if (!active || !books.length) return;
+    let disposed = false;
+    subscriptionUpdates(books, site, recent)
+      .then((value) => {
+        if (!disposed) setUpdates(value);
+      })
+      .catch(() => {
+        if (!disposed) setUpdates(new Set());
+      });
+    return () => {
+      disposed = true;
+    };
+  }, [active, site, books, recent]);
+  const sort = useBookSort("subscriptions");
+  const history = new Map(recent.map((record) => [record.book.path, record]));
+
   const [next, setNext] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -42,12 +69,16 @@ export default function Subscriptions({
         setNext(0);
         setMessage(
           response === "guest"
-            ? "登录当前站点后查看官网订阅"
+            ? "登录当前站点后查看网站订阅"
             : "登录已过期，请重新登录",
         );
         return;
       }
-      const result = JSON.parse(response) as { books: Comic[]; next: number };
+      const result = JSON.parse(response) as {
+        books: Subscription[];
+        next: number;
+      };
+      rememberUpdates(result.books);
       setBooks((previous) =>
         Array.from(
           new Map(
@@ -60,7 +91,7 @@ export default function Subscriptions({
       );
       setNext(result.next);
     } catch {
-      setMessage("暂时无法读取官网订阅");
+      setMessage("暂时无法读取网站订阅");
       setNext(page);
     } finally {
       loading.current = false;
@@ -78,24 +109,41 @@ export default function Subscriptions({
       <View
         style={{
           flexDirection: "row",
+          flexWrap: "wrap",
           alignItems: "center",
           justifyContent: "space-between",
           marginVertical: 6,
         }}
       >
-        <Text variant="titleSmall" style={{ color: "#51655F" }}>
-          {site}.manhuagui.com
-        </Text>
+        {!guest && sort.menu}
         {!guest && (
           <Button icon="refresh" disabled={busy} onPress={() => load(1, true)}>
             刷新
           </Button>
         )}
       </View>
+      {!guest &&
+        sort.order !== "updated" &&
+        (sort.order === "added" || !!next) && (
+          <Text
+            variant="bodySmall"
+            style={{ color: colors.onSurfaceVariant, marginBottom: 6 }}
+          >
+            {sort.order === "added"
+              ? "按本机订阅时间排序，未知时间排在最后。"
+              : ""}
+            {!!next && "已加载 " + books.length + " 部，下滑加载后一起排序。"}
+          </Text>
+        )}
       <FlatList
-        key={columns}
+        key={columns + sort.order}
         numColumns={columns}
-        data={books}
+        data={sorted(books, sort.order, (item) => ({
+          title: item.title,
+          updated: item.updated,
+          added: item.addedAt,
+          read: history.get(item.path)?.time,
+        }))}
         keyExtractor={(book) => book.path}
         onEndReachedThreshold={0.55}
         onEndReached={() => {
@@ -104,6 +152,16 @@ export default function Subscriptions({
         renderItem={({ item }) => (
           <ShelfBook
             book={item}
+            updateLine={
+              (updates.has(item.path)
+                ? "已更新"
+                : item.chapter
+                  ? "更新至"
+                  : "暂无更新信息") + (item.chapter ? " · " + item.chapter : "")
+            }
+            highlighted={updates.has(item.path)}
+            progress={history.get(item.path)}
+            subtitle={history.has(item.path) ? undefined : "尚未阅读"}
             columns={columns}
             select={select}
             origin={"https://" + site + ".manhuagui.com"}
@@ -124,7 +182,7 @@ export default function Subscriptions({
                 {guest && (
                   <Icon
                     source="account-circle-outline"
-                    color="#006957"
+                    color={colors.primary}
                     size={52}
                   />
                 )}

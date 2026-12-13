@@ -24,18 +24,25 @@ data class Shelf_Page(
             if (Regex("""^(https:)?//[a-zA-Z0-9.-]+\.mhgui\.com/""").containsMatchIn(source))
               source.replaceFirst(Regex("^//"), "https://")
             else ""
-          val chapter =
+          val latest =
             row
               .selectFirst("em a[href]")
               ?.takeIf { it.attr("href").startsWith(path) }
-              ?.text()
-              .orEmpty()
+              ?.takeIf { it.attr("href").removePrefix(path).matches(Regex("""\d+\.html""")) }
           mapOf(
             "path" to path,
             "title" to link.text(),
             "cover" to cover,
-            "chapter" to chapter,
+            "chapter" to latest?.text().orEmpty(),
+            "latestPath" to latest?.attr("href").orEmpty(),
             "score" to "",
+            "updated" to
+              row
+                .select("em")
+                .getOrNull(1)
+                ?.text()
+                ?.takeIf { it.matches(Regex("""\d{4}-\d{2}-\d{2}""")) }
+                .orEmpty(),
           )
         }
       if (books.size != rows.size) return Shelf_Page("unknown")
