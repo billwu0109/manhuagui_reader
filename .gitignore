@@ -1,8 +1,8 @@
 docs_for_ai/
 node_modules/
 .expo/
-android/
-ios/
+/android/
+/ios/
 build/
 *.apk
 *.keystore

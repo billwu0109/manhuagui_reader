@@ -1,0 +1,10 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'com.manhuagui.reader'
+version = '1.0.0'
+android { namespace "com.manhuagui.reader.surface" }
+dependencies {
+  implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+}

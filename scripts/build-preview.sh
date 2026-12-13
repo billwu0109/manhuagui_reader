@@ -10,4 +10,4 @@ npm run check
 npx expo prebuild --platform android --no-install
 (cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --max-workers=4)
 mkdir -p build
-cp android/app/build/outputs/apk/release/app-release.apk build/manhuagui_reader-preview-arm64.apk
+cp android/app/build/outputs/apk/release/app-release.apk build/manhuagui.apk

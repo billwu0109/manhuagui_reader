@@ -1,7 +1,7 @@
 {
-  "name": "manhuagui-reader",
+  "name": "manhuagui",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
@@ -12,11 +12,14 @@
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/slider": "5.2.1",
     "@types/react": "~19.3.0",
     "domutils": "^3.2.2",
     "expo": "~58.1.3",
+    "expo-battery": "~58.0.4",
     "expo-splash-screen": "~58.0.15",
     "htmlparser2": "^10.1.0",
+    "lz-string": "^1.5.0",
     "react": "19.3.0",
     "react-native": "0.88.2",
     "react-native-paper": "^5.14.5",

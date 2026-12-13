@@ -88,7 +88,7 @@ export default function Application() {
               >
                 <Text variant="titleMedium">内容与下载须知</Text>
                 <Text variant="bodyLarge">
-                  作品版权归原作者及发行商所有。漫画柜声明禁止下载，频繁访问可能导致访问受限。请遵守来源站点的规定。本测试版支持浏览目录和简介，阅读章节会打开浏览器，暂不提供离线下载。
+                  作品版权归原作者及发行商所有。漫画柜声明禁止下载，频繁访问可能导致访问受限。请遵守来源站点的规定。阅读进度和书签仅保存在本机。本版支持应用内阅读，暂不提供离线下载。
                 </Text>
               </View>
               <Checkbox.Item

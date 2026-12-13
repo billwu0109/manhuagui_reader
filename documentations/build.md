@@ -23,6 +23,16 @@ npm test
 ./scripts/build-preview.sh
 ```
 
-输出 / Output — `build/manhuagui_reader-preview-arm64.apk`
+输出 / Output — `build/manhuagui.apk`
 
 用 ARM64 模拟器检查首次声明、再次启动、分页和横竖屏。Verify the notice, relaunch, pagination and rotation on an ARM64 emulator.
+
+## 原生阅读器 / Native reader
+
+应用 ID 为 `com.manhuagui.reader`。阅读器由本地 Expo 模块 `modules/reader` 提供，因此需要重新构建原生 APK，不能用 Expo Go 测试。若已有旧版生成目录，请先备份原生改动，再重新生成 Android 工程并检查 applicationId。
+
+The application ID is `com.manhuagui.reader`. The local Expo module in `modules/reader` requires a native build. Expo Go lacks this view. Back up native edits before regenerating a previous Android project and check the resulting application ID.
+
+目录使用官网分组。TypeScript 只解析章节数据，不执行网站代码。Kotlin 按视口绘制图片，两个工作线程负责图片请求和解码。内存按位图大小淘汰，磁盘缓存由 HTTP 响应策略决定，上限 128 MiB。按流量计费时仅向前预取。长图按区域解码，不自动裁白边。书签和本机进度按作品和章节记录，精度为页。
+
+TypeScript preserves the site's chapter groups and reads data without executing site scripts. Kotlin draws visible pages with two workers for loading and decoding. The memory cache accounts for bitmap size. HTTP cache directives govern the 128 MiB disk cache. Metered connections prefetch forward only. Tall images are decoded in strips without margin trimming. Local bookmarks and position are page-based.

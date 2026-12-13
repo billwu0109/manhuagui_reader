@@ -37,6 +37,68 @@ test("only include chapter links belonging to the selected comic", () => {
   );
   assert.deepEqual(details, {
     introduction: "故事",
-    chapters: [{ path: "/comic/23/567.html", title: "第一话" }],
+    sections: [
+      {
+        label: "章节",
+        chapters: [{ path: "/comic/23/567.html", title: "第一话" }],
+      },
+    ],
   });
+});
+
+import { organizeSections } from "../utils/chapters.ts";
+test("range tabs sort interleaved chapters, keep links and preserve website groups", () => {
+  const chapters = Array.from({ length: 103 }, (_, index) => ({
+    path: String(index + 1),
+    title: "第" + (index + 1) + "話",
+  })).reverse();
+  chapters[89].title = "第14回";
+  const [main] = organizeSections([{ label: "章节", chapters }]);
+  assert.deepEqual(
+    main.tabs.map((tab) => tab.label),
+    ["1～30", "31～60", "61～90", "91～103"],
+  );
+  assert.equal(main.tabs[1].chapters[0].path, "31");
+  assert.equal(main.tabs[0].chapters[13].title, "第14回");
+});
+test("keep website headings across page controls and preserve special titles", () => {
+  const { sections } = parseDetails(
+    '<h4>单话</h4><div>1-30</div><div class="chapter-list"><a href="/comic/23/7.html" title="第31话"></a></div><h4>番外篇</h4><div class="chapter-list"><a href="/comic/23/9.html" title="第2卷附录"></a></div>',
+    "/comic/23/",
+  );
+  assert.deepEqual(
+    organizeSections(sections).map((group) => group.label),
+    ["单话", "番外篇"],
+  );
+});
+test("a change in numbering suffix does not split a continuous series", () => {
+  const chapters = Array.from({ length: 206 }, (_, index) => ({
+    path: String(index + 1),
+    title: "第" + (index + 1) + (index < 138 ? "回" : "话"),
+  })).reverse();
+  const groups = organizeSections([{ label: "单话", chapters }]);
+  assert.equal(groups.length, 1);
+  assert.deepEqual(
+    groups[0].tabs.map((tab) => tab.label),
+    [
+      "1～30",
+      "31～60",
+      "61～90",
+      "91～120",
+      "121～150",
+      "151～180",
+      "181～206",
+    ],
+  );
+  assert.equal(groups[0].tabs[4].chapters[18].title, "第139话");
+});
+test("overlapping numbers and extras stay under one website heading", () => {
+  const chapters = [
+    { path: "a", title: "第01话" },
+    { path: "b", title: "第01回" },
+    { path: "c", title: "特别篇" },
+  ];
+  const groups = organizeSections([{ label: "连载", chapters }]);
+  assert.equal(groups.length, 1);
+  assert.deepEqual(groups[0].tabs[0].chapters, chapters);
 });

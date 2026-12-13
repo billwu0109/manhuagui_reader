@@ -14,7 +14,7 @@ The first release targets Android phones and tablets with a native React Native 
 | 注册 / Registration | 两站都有用户名、密码及确认、邮箱、图片验证码和注册许可协议。Both forms have username, password confirmation, email, image challenge and terms. | 用户在同一会话手动填写验证码并独立同意站点协议。验证错误和刷新后保留非敏感输入。Keep the challenge in-session, require separate consent and preserve non-sensitive input on validation errors. |
 | 订阅 / Subscriptions | 官网“加入收藏”→“加入书柜”，书柜“取消订阅”→“确定”。已验证一次往返，原有 34 项及顺序完全恢复。One website round trip restored all 34 entries in order. | App 按作品编号核对所有分页，未加载完成时不判定为未订阅。写入超时先核对状态，禁止重复提交。Reconcile IDs across pages. Treat partial results as unknown. Recheck uncertain writes before retrying. |
 | 评论 / Comments | 进入评论区后由 0 变为 8,969 条，支持最新、热门、回复和发表，输入提示 1000 字。After entering the section, the count changed from zero to 8,969. Latest, popular, reply and submit controls were present with a 1,000-character counter. | 分开加载、失败、空列表。超时先刷新，不自动重发。用模拟响应测试提交，公开发言需用户另行确认。Distinguish loading, failure and empty states. Refresh after uncertain writes, never auto-repost. Mock submissions unless separately authorized. |
-| 阅读 / Reading | 章节入口可见，尚未验证无网页运行环境下的逐页加载。Chapter links exist. Native page delivery is unverified. | 首先验证章节、页码、连续翻页与恢复位置。若需要网页运行环境，先报告。Verify chapter pages, navigation and position recovery before building gestures. Report any browser dependency. |
+| 阅读 / Reading | 已在 Android 模拟器验证应用内逐页加载。Native page loading was verified on the Android emulator. | 首先验证章节、页码、连续翻页与恢复位置。若需要网页运行环境，先报告。Verify chapter pages, navigation and position recovery before building gestures. Report any browser dependency. |
 
 ## 数据边界 / Data boundaries
 

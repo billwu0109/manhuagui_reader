@@ -16,10 +16,17 @@ import {
   type Catalog,
   type Comic,
 } from "../utils/catalog";
+import Settings, { type Site, siteKey } from "./Settings";
 import Details from "./Details";
 
 export default function Discover() {
-  const [site, setSite] = useState("www");
+  const [site, setSite] = useState<Site>();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem(siteKey)
+      .then((saved) => setSite(saved === "tw" ? "tw" : "www"))
+      .catch(() => setSite("www"));
+  }, []);
   const [category, setCategory] = useState<string>(categories.热门);
   const [selected, setSelected] = useState<Comic>();
   const [page, setPage] = useState<Catalog>({ books: [] });
@@ -92,6 +99,7 @@ export default function Discover() {
     }
   }
   useEffect(() => {
+    if (!site) return;
     setPage({ books: [] });
     load(category);
     return () => {
@@ -99,9 +107,11 @@ export default function Discover() {
       active.current = null;
     };
   }, [site, category]);
+  if (!site) return <ActivityIndicator />;
   if (selected)
     return (
       <Details
+        key={origin + selected.path}
         comic={selected}
         origin={origin}
         close={() => setSelected(undefined)}
@@ -121,12 +131,16 @@ export default function Discover() {
         <Text variant="headlineMedium" style={{ fontWeight: "700" }}>
           发现
         </Text>
-        <Button
-          mode="outlined"
-          onPress={() => setSite(site === "www" ? "tw" : "www")}
-        >
-          {site === "www" ? "简体站 ⇄" : "繁體站 ⇄"}
+        <Button icon="cog-outline" onPress={() => setSettingsOpen(true)}>
+          设置
         </Button>
+        {settingsOpen && (
+          <Settings
+            site={site}
+            close={() => setSettingsOpen(false)}
+            select={setSite}
+          />
+        )}
       </View>
       <View>
         <ScrollView

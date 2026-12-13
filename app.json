@@ -1,14 +1,26 @@
 {
   "expo": {
     "name": "漫画柜阅读器",
-    "slug": "manhuagui-reader",
-    "version": "0.1.0",
+    "slug": "manhuagui",
+    "version": "0.2.0",
     "orientation": "default",
     "android": {
-      "package": "com.billwu0109.manhuaguireader",
+      "package": "com.manhuagui.reader",
       "allowBackup": false,
-      "blockedPermissions": ["android.permission.RECORD_AUDIO","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.SYSTEM_ALERT_WINDOW"]
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
-    "plugins": [["expo-splash-screen",{"backgroundColor":"#F2F6F3"}]]
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F2F6F3"
+        }
+      ]
+    ]
   }
 }
