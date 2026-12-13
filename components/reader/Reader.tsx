@@ -357,7 +357,7 @@ export default function Reader({
         {document && preferences.display && !controlsVisible && (
           <Indicator label={label} />
         )}
-        {document && menu && (
+        {document && menu && !options && (
           <>
             <View
               style={[
