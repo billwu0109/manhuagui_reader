@@ -1,3 +1,8 @@
+import ScreenTransition from "../ScreenTransition";
+import SubscriptionButton, {
+  type useSubscription,
+} from "../SubscriptionButton";
+import BackPreview from "../BackPreview";
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   View,
@@ -29,7 +34,6 @@ import {
   saveProgress,
   defaults,
   type Progress,
-  type Bookmarks,
   type Preferences,
 } from "../../utils/reading";
 import PreferencesPanel from "./PreferencesPanel";
@@ -88,6 +92,7 @@ function Indicator({ label }: { label: string }) {
 
 export default function Reader({
   book,
+  subscription,
   confirmedFor,
   origin,
   chapter,
@@ -95,7 +100,8 @@ export default function Reader({
   close,
   navigate,
 }: {
-  book: string;
+  subscription: ReturnType<typeof useSubscription>;
+  book: import("../../utils/catalog").Comic;
   confirmedFor?: string;
   origin: string;
   chapter: Chapter & { start?: number };
@@ -103,9 +109,8 @@ export default function Reader({
   close: () => void;
   navigate: (chapter: Chapter, page?: number) => void;
 }) {
-  const keys = keysFor(book);
+  const keys = keysFor(book.path);
   const [preferences, setPreferences] = useState(defaults);
-  const [bookmarks, setBookmarks] = useState<Bookmarks>({});
   const [position, setPosition] = useState(0);
   const [menu, setMenu] = useState(false);
   const [options, setOptions] = useState(false);
@@ -130,7 +135,6 @@ export default function Reader({
     total,
     time: Date.now(),
   };
-  const bookmarkKey = chapter.path + "#" + position;
   const update = (changes: Partial<Preferences>) => {
     const next = { ...preferences, ...changes };
     setPreferences(next);
@@ -138,41 +142,34 @@ export default function Reader({
       localFailure,
     );
   };
-  function toggleBookmark(entry: Progress) {
-    const key = entry.path + "#" + entry.page;
-    const next = { ...bookmarks };
-    if (next[key]) delete next[key];
-    else next[key] = entry;
-    setBookmarks(next);
-    AsyncStorage.setItem(keys.bookmarks, JSON.stringify(next)).catch(
-      localFailure,
-    );
-  }
   useEffect(() => {
     const listener = AppState.addEventListener("change", (state) =>
       setActive(state === "active"),
     );
     return () => listener.remove();
   }, []);
+  const back = useCallback(() => {
+    if (options) setOptions(false);
+    else if (menu) setMenu(false);
+    else close();
+  }, [options, menu, close]);
   useEffect(() => {
-    const subscription = BackHandler.addEventListener(
+    const backHandler = BackHandler.addEventListener(
       "hardwareBackPress",
       () => {
-        if (options) setOptions(false);
-        else if (menu) setMenu(false);
-        else close();
+        back();
         return true;
       },
     );
-    return () => subscription.remove();
-  }, [options, menu, close]);
+    return () => backHandler.remove();
+  }, [back]);
   useEffect(() => {
     const request = new AbortController();
     let disposed = false;
     const timeout = setTimeout(() => request.abort(), 18000);
     setError("");
     async function load() {
-      const [response, saved, settings, marks] = await Promise.all([
+      const [response, saved, settings] = await Promise.all([
         fetch(origin + chapter.path, {
           signal: request.signal,
           headers: readerHeaders,
@@ -180,7 +177,6 @@ export default function Reader({
         }),
         readLocal<Progress | null>("reader.page" + chapter.path, null),
         readLocal(keys.preferences, defaults),
-        readLocal<Bookmarks>(keys.bookmarks, {}),
       ]);
       if (!response.ok) throw Error("无法加载章节 · HTTP " + response.status);
       const pages = chapterPages(
@@ -194,7 +190,6 @@ export default function Reader({
         Math.min(pages.length - 1, chapter.start ?? saved?.page ?? 0),
       );
       setPreferences({ ...defaults, ...settings });
-      setBookmarks(marks);
       setPosition(start);
       setDocument({
         total: pages.length,
@@ -258,7 +253,15 @@ export default function Reader({
   const label = position + 1 + " / " + total;
   return (
     <Portal>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: "#101311" }]}>
+      <View
+        collapsable={false}
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: "#101311", overflow: "hidden" },
+        ]}
+      >
+        <ScreenTransition forward />
+        <BackPreview close={back} previewEnabled={!options && !menu} />
         <StatusBar hidden />
         {document ? (
           <Surface
@@ -330,12 +333,7 @@ export default function Reader({
               >
                 {chapter.title}
               </Text>
-              <IconButton
-                icon={bookmarks[bookmarkKey] ? "bookmark" : "bookmark-outline"}
-                accessibilityLabel="切换书签"
-                iconColor={mint}
-                onPress={() => toggleBookmark(progress)}
-              />
+              <SubscriptionButton subscription={subscription} reader />
               <IconButton
                 icon="tune"
                 accessibilityLabel="阅读设置"
@@ -408,17 +406,6 @@ export default function Reader({
               preferences={preferences}
               update={update}
               close={() => setOptions(false)}
-              bookmarks={bookmarks}
-              remove={toggleBookmark}
-              visit={(entry) => {
-                const target = sequence.find(
-                  (value) => value.path === entry.path,
-                );
-                if (entry.path === chapter.path) send("go", entry.page);
-                else navigate(target ?? entry, entry.page);
-                setOptions(false);
-                setMenu(false);
-              }}
             />
           </>
         )}

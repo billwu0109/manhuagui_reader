@@ -1,1 +1,1 @@
-{"platforms":["android"],"android":{"modules":["com.manhuagui.reader.Reader_Module"]}}
+{"platforms":["android"],"android":{"modules":["com.manhuagui.reader.Reader_Module","com.manhuagui.reader.Back_Module","com.manhuagui.reader.Transition_Module"]}}

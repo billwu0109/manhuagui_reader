@@ -82,3 +82,34 @@ test("reader confirmation is scoped to one title and never overrides regional re
     ),
   );
 });
+
+test("22942 mixes raw directory names with escaped filenames without double encoding", () => {
+  const [first, second] = chapterPages(
+    fixture({
+      path: "/目录/%E7%AC%AC01%E5%9B%9E/",
+      files: ["%E6%97%A0%E6%B3%95%20%281%29.jpg.webp", "001-e375.jpg.webp"],
+    }),
+    path,
+  );
+  assert.equal(
+    decodeURIComponent(new URL(first).pathname),
+    "/目录/第01回/无法 (1).jpg.webp",
+  );
+  assert.equal(first.includes("%25"), false);
+  assert.ok(second.endsWith("/001-e375.jpg.webp?e=12345&m=example"));
+  assert.ok(
+    chapterPages(
+      fixture({ files: ["100% 1.jpg", "2.webp"] }),
+      path,
+    )[0].includes("100%25%201.jpg"),
+  );
+});
+test("encoded paths cannot introduce extra segments", () => {
+  for (const change of [
+    { path: "/%2e%2e/" },
+    { files: ["x%2fy.jpg", "2.png"] },
+    { files: ["%5C1.jpg", "2.png"] },
+    { files: ["%001.jpg", "2.png"] },
+  ])
+    assert.throws(() => chapterPages(fixture(change), path));
+});

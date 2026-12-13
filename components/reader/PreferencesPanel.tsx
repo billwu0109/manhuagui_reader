@@ -2,22 +2,16 @@ import React from "react";
 import { ScrollView, View } from "react-native";
 import { Text, Chip, Button, Switch } from "react-native-paper";
 import Slider from "@react-native-community/slider";
-import type { Preferences, Bookmarks, Progress } from "../../utils/reading";
+import type { Preferences } from "../../utils/reading";
 
 export default function PreferencesPanel({
   preferences,
   update,
   close,
-  bookmarks,
-  visit,
-  remove,
 }: {
   preferences: Preferences;
   update: (changes: Partial<Preferences>) => void;
   close: () => void;
-  bookmarks: Bookmarks;
-  visit: (entry: Progress) => void;
-  remove: (entry: Progress) => void;
 }) {
   const choices = (
     key: keyof Preferences,
@@ -138,22 +132,6 @@ export default function PreferencesPanel({
           minimumTrackTintColor="#006957"
           thumbTintColor="#006957"
         />
-        <Text variant="titleMedium">
-          本书书签 · {Object.keys(bookmarks).length}
-        </Text>
-        {Object.values(bookmarks)
-          .sort((a, b) => b.time - a.time)
-          .map((entry) => (
-            <View
-              key={entry.path + entry.page}
-              style={{ flexDirection: "row" }}
-            >
-              <Button style={{ flex: 1 }} onPress={() => visit(entry)}>
-                {entry.title} · 第 {entry.page + 1} 页
-              </Button>
-              <Button onPress={() => remove(entry)}>移除</Button>
-            </View>
-          ))}
       </ScrollView>
     </View>
   );

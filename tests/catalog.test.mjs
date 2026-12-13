@@ -46,7 +46,11 @@ test("only include chapter links belonging to the selected comic", () => {
   });
 });
 
-import { organizeSections } from "../utils/chapters.ts";
+import {
+  organizeSections,
+  displayedTabs,
+  searchChapters,
+} from "../utils/chapters.ts";
 test("range tabs sort interleaved chapters, keep links and preserve website groups", () => {
   const chapters = Array.from({ length: 103 }, (_, index) => ({
     path: String(index + 1),
@@ -101,4 +105,61 @@ test("overlapping numbers and extras stay under one website heading", () => {
   const groups = organizeSections([{ label: "连载", chapters }]);
   assert.equal(groups.length, 1);
   assert.deepEqual(groups[0].tabs[0].chapters, chapters);
+});
+
+test("detail tags keep only unique category links and omit the letter index", () => {
+  const details = parseDetails(
+    `<a href="/list/other/">推荐</a><ul class="detail-list cf"><li>
+ <a href="/list/2016/">2016年</a><a href="/list/japan/">日本漫畫</a>
+ <a href="/list/g/">G</a><a href="/list/rexue/">熱血</a><a href="/list/rexue/">熱血</a>
+ <a href="/author/1/">作者</a><a href="/list/../">无效</a></li></ul>`,
+    "/comic/23/",
+  );
+  assert.deepEqual(details.tags, [
+    { value: "2016", label: "2016年" },
+    { value: "japan", label: "日本" },
+    { value: "rexue", label: "熱血" },
+  ]);
+});
+
+test("metadata stays scoped to this title and supports traditional Chinese", () => {
+  const details = parseDetails(
+    `<div class="book-title"><h2>別名</h2></div><ul class="detail-list"><li><a href="/author/3/">甲</a><a href="/author/4/">乙</a><a href="/comic/88/">別名</a></li><li class="status">連載中 [2026-12-10]</li></ul><a href="/author/5/">丙</a>`,
+    "/comic/88/",
+  );
+  assert.equal(details.updated, "2026-12-10");
+  assert.equal(details.status, "連載中");
+  assert.equal(details.authors, "甲、乙");
+  assert.equal(details.aliases, "別名");
+});
+test("reverse display starts with the last range and leaves reader order intact", () => {
+  const chapters = Array.from({ length: 32 }, (_, i) => ({
+    title: "第" + (i + 1) + "话",
+    path: String(i),
+  }));
+  const [group] = organizeSections([{ label: "单话", chapters }]);
+  const reversed = displayedTabs(group.tabs, true);
+  assert.deepEqual(
+    reversed[0].chapters.map((item) => item.title),
+    ["第32话", "第31话"],
+  );
+  assert.equal(group.tabs[0].chapters[0].title, "第1话");
+});
+test("chapter search matches padded numbers across groups without substring collisions", () => {
+  const groups = [
+    {
+      label: "单话",
+      chapters: [
+        { title: "第012話", path: "1" },
+        { title: "第112話", path: "2" },
+      ],
+    },
+    { label: "单行本", chapters: [{ title: "第12卷", path: "3" }] },
+  ];
+  assert.deepEqual(
+    searchChapters(groups, "12").map((item) => item.path),
+    ["1", "3"],
+  );
+  assert.equal(searchChapters(groups, "012话")[0].path, "1");
+  assert.deepEqual(searchChapters(groups, " "), []);
 });

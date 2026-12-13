@@ -1,0 +1,158 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Alert, AppState, ToastAndroid } from "react-native";
+import { ActivityIndicator, Button } from "react-native-paper";
+import { requireNativeModule } from "expo";
+import type { Comic } from "../utils/catalog";
+import type { Site } from "./Settings";
+import Account from "./Account";
+
+type State = "guest" | "expired" | "available" | "subscribed" | "unknown";
+const account = requireNativeModule<{
+  subscription(site: Site, id: string, desired: boolean | null): Promise<State>;
+}>("ManhuaguiAccount");
+
+export function useSubscription({
+  site,
+  comic,
+  changed,
+}: {
+  site: Site;
+  comic: Comic;
+  changed: () => void;
+}) {
+  const [status, setStatus] = useState<State>("unknown");
+  const [busy, setBusy] = useState(true);
+  const pending = useRef(false);
+  async function sync(desired: boolean | null) {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    const result = await account
+      .subscription(site, comic.path.split("/")[2], desired)
+      .catch(() => "unknown" as const);
+    setStatus(result);
+    if (desired !== null) {
+      changed();
+      if (result === "unknown")
+        Alert.alert("官网状态暂未确认", "请重新检查订阅状态，避免重复提交。");
+      else if (result === "available" || result === "subscribed") {
+        if ((result === "subscribed") === desired)
+          ToastAndroid.show(
+            desired ? "已添加订阅" : "已取消订阅",
+            ToastAndroid.SHORT,
+          );
+        else Alert.alert("订阅未变更", "官网尚未更新，请稍后再试。");
+      }
+    }
+    setBusy(false);
+    pending.current = false;
+  }
+  useEffect(() => {
+    void sync(null);
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state === "active") void sync(null);
+    });
+    return () => listener.remove();
+  }, [site, comic.path]);
+  function afterLogin() {
+    changed();
+    void sync(null);
+  }
+  const subscribed = status === "subscribed";
+  function press() {
+    if (status === "unknown") void sync(null);
+    else if (!subscribed) void sync(true);
+    else
+      Alert.alert(
+        "取消订阅？",
+        "将从 " +
+          site +
+          ".manhuagui.com 的书架移除《" +
+          comic.title +
+          "》。本机阅读记录会保留。",
+        [
+          { text: "保留", style: "cancel" },
+          {
+            text: "取消订阅",
+            style: "destructive",
+            onPress: () => void sync(false),
+          },
+        ],
+      );
+  }
+  return { site, status, subscribed, busy, press, afterLogin };
+}
+
+export default function SubscriptionButton({
+  subscription,
+  reader = false,
+}: {
+  subscription: ReturnType<typeof useSubscription>;
+  reader?: boolean;
+}) {
+  const { site, status, subscribed, busy, press, afterLogin } = subscription;
+  if (status === "guest" || status === "expired")
+    return <Account site={site} afterLogin={afterLogin} />;
+  if (reader && busy)
+    return (
+      <Button
+        compact
+        textColor="#ABF2D9"
+        style={{ minWidth: 92 }}
+        accessibilityState={{ busy: true, disabled: true }}
+        accessibilityLabel="正在同步订阅"
+        icon={() => <ActivityIndicator size={18} color="#ABF2D9" />}
+      >
+        同步中
+      </Button>
+    );
+  if (reader)
+    return (
+      <Button
+        mode="text"
+        style={{ minWidth: 92 }}
+        textColor="#ABF2D9"
+        compact
+        accessibilityLabel={
+          status === "unknown"
+            ? "重新检查订阅"
+            : subscribed
+              ? "取消订阅"
+              : "添加订阅"
+        }
+        icon={
+          status === "unknown"
+            ? "refresh"
+            : subscribed
+              ? "bookmark-check"
+              : "bookmark-plus-outline"
+        }
+        onPress={press}
+      >
+        {status === "unknown" ? "重试" : subscribed ? "已订阅" : "订阅"}
+      </Button>
+    );
+  return (
+    <Button
+      mode={subscribed ? "outlined" : "contained-tonal"}
+      icon={
+        subscribed
+          ? "bookmark-check"
+          : status === "unknown"
+            ? "refresh"
+            : "bookmark-plus-outline"
+      }
+      disabled={busy}
+      loading={busy}
+      onPress={press}
+    >
+      {busy
+        ? "正在核对订阅"
+        : subscribed
+          ? "取消订阅"
+          : status === "unknown"
+            ? "重新检查订阅"
+            : "添加订阅"}
+    </Button>
+  );
+}

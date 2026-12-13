@@ -123,9 +123,23 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
     val window = appContext.currentActivity?.window ?: return
     val controller = WindowCompat.getInsetsController(window, this)
     if (active) {
-      controller.systemBarsBehavior =
-        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-      controller.hide(WindowInsetsCompat.Type.systemBars())
+      // Hiding the gesture bar makes the first edge swipe reveal system bars and turn a page.
+      val edges =
+        androidx.core.view.ViewCompat.getRootWindowInsets(this)
+          ?.getInsets(WindowInsetsCompat.Type.systemGestures())
+      if (
+        android.os.Build.VERSION.SDK_INT >= 34 &&
+          edges != null &&
+          (edges.left > 0 || edges.right > 0)
+      ) {
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+        controller.show(WindowInsetsCompat.Type.navigationBars())
+        controller.hide(WindowInsetsCompat.Type.statusBars())
+      } else {
+        controller.systemBarsBehavior =
+          WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+      }
     } else {
       controller.show(WindowInsetsCompat.Type.systemBars())
       controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
@@ -267,6 +281,7 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
 
   override fun onDraw(canvas: Canvas) {
     super.onDraw(canvas)
+    canvas.clipRect(0, 0, width, height)
     canvas.drawColor(backgroundColorValue)
     if (pages.isEmpty() || width == 0 || height == 0) return
     if (alignOnLoad && ratios.containsKey(page)) {

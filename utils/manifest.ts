@@ -38,6 +38,18 @@ function unpack(html: string) {
   return JSON.parse(json);
 }
 
+// Some chapters mix plain Unicode directories with already escaped filenames.
+function imageSegment(segment: string) {
+  const encoded = encodeURIComponent(segment).replace(
+    /%25([0-9a-f]{2})/gi,
+    "%$1",
+  );
+  const decoded = decodeURIComponent(encoded);
+  if (decoded === "." || decoded === ".." || /[\\/\u0000-\u001f]/.test(decoded))
+    throw Error("无效的图片路径");
+  return encoded;
+}
+
 export function chapterPages(
   html: string,
   chapter: string,
@@ -75,7 +87,7 @@ export function chapterPages(
   )
     throw Error("无效的图片信息");
   const query = "?e=" + data.sl.e + "&m=" + encodeURIComponent(data.sl.m);
-  const directory = data.path.split("/").map(encodeURIComponent).join("/");
+  const directory = data.path.split("/").map(imageSegment).join("/");
   return data.files.map((name: unknown) => {
     if (
       typeof name !== "string" ||
@@ -83,8 +95,6 @@ export function chapterPages(
       !name.match(/\.(webp|png|jpeg|jpg|gif|avif)$/i)
     )
       throw Error("无效的图片名称");
-    return (
-      "https://us.hamreus.com" + directory + encodeURIComponent(name) + query
-    );
+    return "https://us.hamreus.com" + directory + imageSegment(name) + query;
   }) as string[];
 }

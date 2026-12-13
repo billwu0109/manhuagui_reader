@@ -60,7 +60,7 @@ export default function ContentWarning({
         {action}
       </Button>
       <Button textColor="#71301D" onPress={close}>
-        {traditional ? "返回發現" : "返回发现"}
+        返回
       </Button>
     </View>
   );

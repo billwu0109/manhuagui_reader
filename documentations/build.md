@@ -33,6 +33,12 @@ npm test
 
 The application ID is `com.manhuagui.reader`. The local Expo module in `modules/reader` requires a native build. Expo Go lacks this view. Back up native edits before regenerating a previous Android project and check the resulting application ID.
 
-目录使用官网分组。TypeScript 只解析章节数据，不执行网站代码。Kotlin 按视口绘制图片，两个工作线程负责图片请求和解码。内存按位图大小淘汰，磁盘缓存由 HTTP 响应策略决定，上限 128 MiB。按流量计费时仅向前预取。长图按区域解码，不自动裁白边。书签和本机进度按作品和章节记录，精度为页。
+目录使用官网分组。TypeScript 只解析章节数据，不执行网站代码。Kotlin 按视口绘制图片，两个工作线程负责图片请求和解码。内存按位图大小淘汰，磁盘缓存由 HTTP 响应策略决定，上限 128 MiB。按流量计费时仅向前预取。长图按区域解码，不自动裁白边。本机阅读进度按作品和章节记录到页。详情页与阅读器共用作品的官网订阅状态。
 
-TypeScript preserves the site's chapter groups and reads data without executing site scripts. Kotlin draws visible pages with two workers for loading and decoding. The memory cache accounts for bitmap size. HTTP cache directives govern the 128 MiB disk cache. Metered connections prefetch forward only. Tall images are decoded in strips without margin trimming. Local bookmarks and position are page-based.
+TypeScript preserves the site's chapter groups and reads data without executing site scripts. Kotlin draws visible pages with two workers for loading and decoding. The memory cache accounts for bitmap size. HTTP cache directives govern the 128 MiB disk cache. Metered connections prefetch forward only. Tall images are decoded in strips without margin trimming. Reading position is stored locally per title, chapter and page. The reader and details page share a single website subscription state per title.
+
+## 搜索与分类 / Search and filters
+
+搜索词在本机通过 [opencc-js](licenses/opencc-js/LICENSE) 转换，词典许可见[第三方声明](licenses/opencc-js/THIRD_PARTY_LICENSES.md)。输入停顿 550 毫秒或提交后，应用才会直接查询所选站点。分类条件来自站点目录，按原顺序拼接。运行 `npm test` 可离线检查搜索结果解析、历史、简繁转换及分页。
+
+The app converts queries locally with opencc-js. See the license and dictionary notices linked above. Requests go directly to the selected site after a 550 ms pause or explicit submission. Filter values follow the order in the site directory. Run `npm test` offline to check result parsing, history, conversion and pagination.

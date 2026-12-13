@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
 } from "react-native-paper";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import Discover from "./components/Discover";
+import Navigation from "./components/Navigation";
 
 const theme = {
   ...MD3LightTheme,
@@ -53,7 +53,9 @@ export default function Application() {
           {accepted === undefined ? (
             <ActivityIndicator />
           ) : accepted ? (
-            <Discover />
+            <View style={{ flex: 1 }}>
+              <Navigation />
+            </View>
           ) : (
             <ScrollView
               contentContainerStyle={{
@@ -88,7 +90,7 @@ export default function Application() {
               >
                 <Text variant="titleMedium">内容与下载须知</Text>
                 <Text variant="bodyLarge">
-                  作品版权归原作者及发行商所有。漫画柜声明禁止下载，频繁访问可能导致访问受限。请遵守来源站点的规定。阅读进度和书签仅保存在本机。本版支持应用内阅读，暂不提供离线下载。
+                  作品版权归原作者及发行商所有。漫画柜声明禁止下载，频繁访问可能导致访问受限。请遵守来源站点的规定。阅读进度仅保存在本机，订阅与当前站点同步。本版支持应用内阅读，暂不提供离线下载。
                 </Text>
               </View>
               <Checkbox.Item
