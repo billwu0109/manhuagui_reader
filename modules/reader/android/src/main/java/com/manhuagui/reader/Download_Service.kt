@@ -29,7 +29,7 @@ class Download_Service : Service() {
           )
         )
       return builder
-        .setContentTitle(context.readerText("漫画柜阅读器 · 下载管理"))
+        .setContentTitle(context.readerText("漫画柜 · 下载管理"))
         .setContentText(
           if (message.startsWith("正在下载 · 第 "))
             message

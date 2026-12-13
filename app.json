@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "漫画柜阅读器",
+    "name": "漫画柜",
     "slug": "manhuagui",
-    "version": "0.2.0",
+    "version": "0.5.0",
     "orientation": "default",
     "android": {
       "package": "com.manhuagui.reader",
@@ -13,7 +13,11 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#026A5C"
+      }
     },
     "plugins": [
       [
@@ -22,6 +26,33 @@
           "backgroundColor": "#F2F6F3"
         }
       ]
-    ]
+    ],
+    "icon": "./assets/icon.png",
+    "locales": {
+      "zh-Hans": {
+        "android": {
+          "app_name": "漫画柜"
+        },
+        "ios": {
+          "CFBundleDisplayName": "漫画柜"
+        }
+      },
+      "zh-Hant": {
+        "android": {
+          "app_name": "漫畫櫃"
+        },
+        "ios": {
+          "CFBundleDisplayName": "漫畫櫃"
+        }
+      },
+      "yue-Hant": {
+        "android": {
+          "app_name": "漫畫櫃"
+        },
+        "ios": {
+          "CFBundleDisplayName": "漫畫櫃"
+        }
+      }
+    }
   }
 }

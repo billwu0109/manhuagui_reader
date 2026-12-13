@@ -66,7 +66,7 @@ export default function FirstRun({
       />
       <Text variant="labelLarge" style={{ color: colors.primary }}>
         {notifications ? "4 / 4" : login ? "3 / 4" : "2 / 4"} ·{" "}
-        {translate("漫画柜阅读器")}
+        {translate("漫画柜")}
       </Text>
       <Text variant="headlineMedium" style={{ fontWeight: "700" }}>
         {notifications

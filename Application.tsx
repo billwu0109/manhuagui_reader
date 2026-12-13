@@ -146,7 +146,7 @@ function ApplicationContent() {
                   variant={compact ? "headlineSmall" : "headlineLarge"}
                   style={{ fontWeight: "700" }}
                 >
-                  {translate("漫画柜阅读器")}
+                  {translate("漫画柜")}
                 </Text>
                 <Text
                   variant="labelLarge"

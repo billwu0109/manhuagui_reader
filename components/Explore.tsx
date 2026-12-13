@@ -20,11 +20,13 @@ export default function Explore({
   mode,
   tag,
   active,
+  presented = true,
   ...props
 }: ExploreProps & {
   mode: "search" | FilterGroup[];
   tag?: Tag;
   active: boolean;
+  presented?: boolean;
 }) {
   const { colors } = useTheme();
   const [editing, setEditing] = useState(mode !== "search" && !tag);
@@ -54,7 +56,7 @@ export default function Explore({
         <BackPreview close={back} previewEnabled={!editing || !applied} />
       )}
       <View collapsable={false} style={{ flex: 1 }}>
-        {active && (
+        {presented && (
           <ScreenTransition key={String(editing)} forward={mode === "search"} />
         )}
         {mode === "search" ? (

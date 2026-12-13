@@ -108,7 +108,10 @@ export default function Navigation() {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
+        {/* Keep the tab hierarchy attached when the overlay changes hit testing.
+            Reparenting the tab would restart its native entrance animation. */}
         <View
+          collapsable={false}
           style={{ flex: 1 }}
           pointerEvents={selected || settings ? "none" : "auto"}
           importantForAccessibility={
@@ -153,6 +156,7 @@ export default function Navigation() {
                 mode={groups}
                 site={site}
                 select={select}
+                presented={index === 1}
                 active={index === 1 && !selected}
                 close={home}
               />
