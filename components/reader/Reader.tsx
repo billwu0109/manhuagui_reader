@@ -1,3 +1,4 @@
+import { publicPage } from "../../utils/publicPages";
 import { useTranslation } from "../../utils/language";
 import { localPages, type DownloadTask } from "../../utils/downloads";
 import ScreenTransition from "../ScreenTransition";
@@ -206,7 +207,7 @@ export default function Reader({
       const [pages, saved, settings, last] = await Promise.all([
         offline
           ? Promise.resolve(localPages(offline))
-          : fetch(origin + chapter.path, {
+          : publicPage(origin + chapter.path, {
               signal: request.signal,
               headers: readerHeaders,
               credentials: "omit",

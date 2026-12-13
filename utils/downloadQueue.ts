@@ -105,6 +105,10 @@ export function control(
   void run();
 }
 
+// Leave more idle time after slow transfers, even when the next page starts a new chapter.
+export function pageDelay(elapsedMs: number) {
+  return 2000 + Math.min(8000, Math.max(0, Math.ceil(elapsedMs)));
+}
 async function run() {
   if (working) return;
   working = true;
@@ -195,7 +199,9 @@ async function run() {
             "正在下载 · 第 " + (index + 1) + " / " + pages.length + " 页",
           );
           if (!running()) break;
+          const started = performance.now();
           const length = await storage.savePage(key, index, pages[index]);
+          const delay = pageDelay(performance.now() - started);
           if (!running()) break;
           if (length === -1) throw Error("存储空间不足");
           if (length <= 0) throw Error("图片请求失败 · HTTP " + -length);
@@ -209,7 +215,7 @@ async function run() {
             await writes;
             await notifyResult(task, true);
           }
-          await storage.downloadDelay(1200);
+          await storage.downloadDelay(delay);
         }
       } catch (error) {
         const blocked = await storage

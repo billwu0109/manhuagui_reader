@@ -1,3 +1,4 @@
+import { publicPage } from "../utils/publicPages";
 import { useTranslation } from "../utils/language";
 import ShelfBook from "./ShelfBook";
 import { useTheme } from "react-native-paper";
@@ -59,7 +60,7 @@ export default function CatalogGrid({
     const timer = setTimeout(() => request.abort(), 16000);
     const key = "directory:" + site + category;
     try {
-      const response = await fetch(origin + path, {
+      const response = await publicPage(origin + path, {
         signal: request.signal,
         headers: readerHeaders,
         credentials: "omit",

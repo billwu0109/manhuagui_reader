@@ -1,3 +1,4 @@
+import { confirmDownload } from "../utils/downloadConfirmation";
 import { useTranslation } from "../utils/language";
 import { useTheme } from "react-native-paper";
 import ChapterGrid from "./ChapterGrid";
@@ -192,25 +193,27 @@ export default function DownloadPicker({
           style={{ marginVertical: 12 }}
           mode="contained"
           disabled={!picked.length}
-          onPress={() => {
-            enqueue(
-              picked.map((item) => ({
-                ...item,
-                book,
-                site,
-                warning,
-                count: 0,
-                total: 0,
-                bytes: 0,
-                state: "queued",
-              })),
-            );
-            ToastAndroid.show(
-              translate("已加入队列 · 我的 → 下载管理"),
-              ToastAndroid.SHORT,
-            );
-            close();
-          }}
+          onPress={() =>
+            confirmDownload(translate, picked.length, () => {
+              enqueue(
+                picked.map((item) => ({
+                  ...item,
+                  book,
+                  site,
+                  warning,
+                  count: 0,
+                  total: 0,
+                  bytes: 0,
+                  state: "queued",
+                })),
+              );
+              ToastAndroid.show(
+                translate("已加入队列 · 我的 → 下载管理"),
+                ToastAndroid.SHORT,
+              );
+              close();
+            })
+          }
         >
           {translate("下载所选章节（")}
           {picked.length}）

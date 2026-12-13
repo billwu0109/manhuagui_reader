@@ -23,7 +23,12 @@ test("interface literals and notification keys resolve in language resources", (
     .readdirSync("components", { recursive: true })
     .filter((file) => file.endsWith(".tsx"))
     .map((file) => "components/" + file);
-  for (const file of [...files, "Application.tsx", "utils/alerts.ts"]) {
+  for (const file of [
+    ...files,
+    "utils/downloadConfirmation.ts",
+    "Application.tsx",
+    "utils/alerts.ts",
+  ]) {
     const tree = ts.createSourceFile(
       file,
       read(file),

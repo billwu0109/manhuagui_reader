@@ -1,3 +1,4 @@
+import { publicPage } from "./publicPages";
 export const readerHeaders = {
   "User-Agent": "ManhuaguiReader/0.2.0 (Unofficial)",
 };
@@ -15,7 +16,7 @@ export async function withSiteRegion<T>(
   }
   if (!/^https:\/\/(www|tw)\.manhuagui\.com$/.test(origin))
     throw Error("无效站点");
-  const response = await fetch(
+  const response = await publicPage(
     origin + "/tools/submit_ajax.ashx?action=user_check_login",
     { headers: readerHeaders, signal, credentials: "omit" },
   );

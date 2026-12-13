@@ -1,3 +1,4 @@
+import NetworkStats from "./NetworkStats";
 import { useTranslation } from "../utils/language";
 import React, { useEffect, useState } from "react";
 import { Alert, AppState, Linking, View } from "react-native";
@@ -166,6 +167,7 @@ export default function NotificationSettings({ site }: { site: Site }) {
             <Button disabled={busy} loading={busy} onPress={check}>
               {translate("立即检查")}
             </Button>
+            <NetworkStats />
           </View>
         </List.Accordion>
       )}

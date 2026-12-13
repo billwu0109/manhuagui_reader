@@ -11,6 +11,7 @@ import okhttp3.Request
 internal object Offline_Pages {
   private val client =
     OkHttpClient.Builder()
+      .addInterceptor(com.manhuagui.account.Network_Policy)
       .followRedirects(false)
       .retryOnConnectionFailure(false)
       .callTimeout(30, TimeUnit.SECONDS)

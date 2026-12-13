@@ -101,6 +101,15 @@ export default function PreferencesPanel({
         {toggle("next", translate("读完自动进入下一章"))}
         {toggle("volume", translate("音量键翻页"))}
         {toggle("display", translate("显示页码、时间和电量"))}
+        <Text variant="titleMedium">{translate("预加载页数")}</Text>
+        {choices("preload", [
+          [translate("关闭"), 0],
+          [translate("1 页"), 1],
+          [translate("2 页"), 2],
+        ])}
+        <Text variant="bodySmall">
+          {translate("按流量计费时只预加载后面的页面。")}
+        </Text>
         <Text variant="titleMedium">{translate("自动翻页")}</Text>
         {choices("automatic", [
           [translate("关闭"), 0],

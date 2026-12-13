@@ -66,6 +66,9 @@ test("the queue deduplicates, pauses on failure, resumes from the last page and 
     },
   });
   const queue = await import("../utils/downloadQueue.ts");
+  assert.equal(queue.pageDelay(0), 2000);
+  assert.equal(queue.pageDelay(671.5), 2672);
+  assert.equal(queue.pageDelay(30000), 10000);
   hooks.deregister();
   await queue.restoreDownloads();
   const entry = {

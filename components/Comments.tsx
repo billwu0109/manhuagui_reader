@@ -1,3 +1,4 @@
+import { publicPage } from "../utils/publicPages";
 import { useTranslation } from "../utils/language";
 import { reactToBook } from "../utils/reactions";
 import { useTheme } from "react-native-paper";
@@ -103,7 +104,7 @@ export default function Comments({
     const timer = setTimeout(() => request.abort(), 16000);
     setFailed(false);
     setLoading(true);
-    fetch(
+    publicPage(
       "https://" +
         site +
         ".manhuagui.com/tools/submit_ajax.ashx?action=comment_list&book_id=" +

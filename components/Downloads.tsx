@@ -1,3 +1,4 @@
+import { confirmDownload } from "../utils/downloadConfirmation";
 import { useTranslation } from "../utils/language";
 import { useUpdateDates } from "../utils/updateDates";
 import { recentBooks } from "../utils/reading";
@@ -32,6 +33,10 @@ export default function Downloads({
 }) {
   const translate = useTranslation();
 
+  function resume(items: DownloadTask[]) {
+    const keys = items.map((item) => item.key);
+    confirmDownload(translate, keys.length, () => control(keys, "queued"));
+  }
   const labels = {
     running: translate("下载中"),
     queued: translate("排队中"),
@@ -211,12 +216,12 @@ export default function Downloads({
             {translate("全部暂停")}
           </Button>
           <Button
+            disabled={
+              !(current ?? tasks).some((item) => item.state === "paused")
+            }
             onPress={() =>
-              control(
-                (current ?? tasks)
-                  .filter((t) => t.state === "paused")
-                  .map((t) => t.key),
-                "queued",
+              resume(
+                (current ?? tasks).filter((item) => item.state === "paused"),
               )
             }
           >
@@ -306,12 +311,9 @@ export default function Downloads({
                   item.state !== "deleting" && (
                     <Button
                       onPress={() =>
-                        control(
-                          [item.key],
-                          item.state === "running" || item.state === "queued"
-                            ? "paused"
-                            : "queued",
-                        )
+                        item.state === "running" || item.state === "queued"
+                          ? control([item.key], "paused")
+                          : resume([item])
                       }
                     >
                       {item.state === "failed"

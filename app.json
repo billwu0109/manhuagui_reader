@@ -2,7 +2,7 @@
   "expo": {
     "name": "漫画柜",
     "slug": "manhuagui",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "orientation": "default",
     "android": {
       "package": "com.manhuagui.reader",

@@ -61,6 +61,7 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
       (context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
         .isActiveNetworkMetered
 
+  private var preload = 1
   private var preloadPrevious = false
   private var brightness = -1f
   private val density = resources.displayMetrics.density
@@ -96,6 +97,7 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
     mode = data.optString("mode", "ltr")
     fit = data.optString("fit", "contain")
     spread = data.optBoolean("spread")
+    preload = data.optInt("preload", 1).coerceIn(0, 2)
     edge = data.optDouble("edge", 0.3).toFloat()
     volume = data.optBoolean("volume")
     backgroundColorValue = Color.parseColor(data.optString("background", "#101311"))
@@ -359,8 +361,7 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
       }
     } else for (index in page until min(page + step, pages.size)) visible[index] = frame(index)
     val wanted = visible.keys.toMutableSet()
-    if (preloadPrevious) wanted.add(page - 1)
-    wanted.add(visible.keys.last() + 1)
+
     val adjacent = if (slide == 0f) null else neighbor(slide.sign.toInt() * forwardSign)
     val incoming = linkedMapOf<Int, RectF>()
     if (adjacent != null) {
@@ -368,6 +369,10 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
         incoming[index] = frame(index, adjacent)
         wanted.add(index)
       }
+    }
+    for (distance in 1..preload) {
+      wanted.add(visible.keys.last() + distance)
+      if (preloadPrevious) wanted.add(page - distance)
     }
     store.retain(wanted)
     for (index in wanted) if (index in pages.indices)

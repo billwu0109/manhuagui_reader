@@ -1,3 +1,4 @@
+import { comicDetails } from "../utils/publicPages";
 import { useTranslation } from "../utils/language";
 import { rememberUpdates } from "../utils/updateDates";
 import CatalogGrid from "./CatalogGrid";
@@ -110,7 +111,12 @@ export default function Details({
   const translate = useTranslation();
 
   const { colors } = useTheme();
-  const viewport = React.useRef(0);
+  const viewport = React.useRef({ height: 0, offset: 0, comments: Infinity });
+  function checkPreview() {
+    const { height, offset, comments } = viewport.current;
+    if (!chapter && height > 0 && comments <= offset + height + 180)
+      setPreview(true);
+  }
   const tasks = useDownloads();
   const [warning, setWarning] = useState<DownloadTask["warning"]>();
   const [author, setAuthor] = useState<{ name: string; path: string }>();
@@ -190,20 +196,11 @@ export default function Details({
     const request = new AbortController();
     const timeout = setTimeout(() => request.abort(), 16000);
     setFailed("");
-    fetch(origin + comic.path, {
-      signal: request.signal,
-      headers: readerHeaders,
-      credentials: "omit",
-    })
-      .then((response) => {
-        if (!response.ok) throw Error("HTTP " + response.status);
-        return response.text();
-      })
-      .then((html) =>
-        withSiteRegion(origin, request.signal, (country) =>
-          parseDetails(html, comic.path, country),
-        ),
-      )
+    comicDetails(origin + comic.path, request.signal, readerHeaders, (html) =>
+      withSiteRegion(origin, request.signal, (country) =>
+        parseDetails(html, comic.path, country),
+      ),
+    )
       .then(setDetails)
       .catch((error) =>
         setFailed(
@@ -267,20 +264,13 @@ export default function Details({
         <ScrollView
           keyboardShouldPersistTaps="handled"
           scrollEventThrottle={120}
-          onScroll={({ nativeEvent: event }) => {
-            if (
-              !preview &&
-              event.contentOffset.y + event.layoutMeasurement.height >=
-                event.contentSize.height - 240
-            )
-              setPreview(true);
+          onScroll={({ nativeEvent }) => {
+            viewport.current.offset = nativeEvent.contentOffset.y;
+            if (!preview) checkPreview();
           }}
-          onContentSizeChange={(_, height) => {
-            if (height > 0 && height <= viewport.current && details)
-              setPreview(true);
-          }}
-          onLayout={(event) => {
-            viewport.current = event.nativeEvent.layout.height;
+          onLayout={({ nativeEvent }) => {
+            viewport.current.height = nativeEvent.layout.height;
+            checkPreview();
           }}
         >
           <View style={{ gap: 16, paddingVertical: 12 }}>
@@ -453,6 +443,14 @@ export default function Details({
               <Button onPress={() => open(comic.path)}>
                 {translate("前往网站查看章节")}
               </Button>
+            )}
+            {details && !preview && !comments && !chapter && (
+              <View
+                onLayout={({ nativeEvent }) => {
+                  viewport.current.comments = nativeEvent.layout.y;
+                  checkPreview();
+                }}
+              />
             )}
             {(comments || preview) && (
               <Comments

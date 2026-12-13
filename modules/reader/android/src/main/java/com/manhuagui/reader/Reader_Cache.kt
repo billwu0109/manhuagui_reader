@@ -19,6 +19,8 @@ internal object Reader_Cache {
   fun client(context: Context): OkHttpClient {
     return shared
       ?: OkHttpClient.Builder()
+        .retryOnConnectionFailure(false)
+        .addInterceptor(com.manhuagui.account.Network_Policy)
         .cache(Cache(File(context.cacheDir, "reader-pages"), limit(context) * 1024L * 1024))
         .followRedirects(false)
         .build()

@@ -5,6 +5,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import org.json.JSONObject
 
 class Account_Module : Module() {
+  private val pages = Public_Pages()
   private val sessions = mutableMapOf<String, Site_Session>()
   private val remembered = mutableSetOf<String>()
 
@@ -23,6 +24,17 @@ class Account_Module : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("ManhuaguiAccount")
+    OnDestroy { pages.close() }
+    AsyncFunction("publicPage") {
+      key: String,
+      url: String,
+      agent: String,
+      promise: expo.modules.kotlin.Promise ->
+      pages.read(key, url, agent, promise)
+    }
+    AsyncFunction("cancelPage") { key: String -> pages.cancel(key) }
+    AsyncFunction("networkStats") { Network_Policy.snapshot() }
+    AsyncFunction("cacheHit") { host: String -> Network_Policy.hit(host) }
     AsyncFunction("alerts") { site: String, changes: String ->
       Reader_Alerts.configure(requireNotNull(appContext.reactContext), site, changes)
     }

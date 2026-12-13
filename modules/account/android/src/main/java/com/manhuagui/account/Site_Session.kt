@@ -14,6 +14,7 @@ class Site_Session(site: String) : CookieJar {
   private val cookies = mutableListOf<Cookie>()
   private val client =
     OkHttpClient.Builder()
+      .addInterceptor(Network_Policy)
       .cookieJar(this)
       .followRedirects(false)
       .retryOnConnectionFailure(false)
@@ -116,10 +117,26 @@ class Site_Session(site: String) : CookieJar {
       }
     }
 
+  private val checked = linkedMapOf<String, Pair<Long, String>>()
+
   fun subscription(id: String, desired: Boolean?): String {
-    if (desired == null) return subscriptions.check(id)
-    firstPage = null
-    return subscriptions.update(id, desired)
+    val cached = checked.remove(id)
+    if (
+      desired == null &&
+        cached != null &&
+        System.nanoTime() - cached.first < TimeUnit.SECONDS.toNanos(30)
+    ) {
+      checked[id] = cached
+      Network_Policy.hit(base.host)
+      return cached.second
+    }
+    if (desired != null) firstPage = null
+    val status = if (desired == null) subscriptions.check(id) else subscriptions.update(id, desired)
+    if (status == "available" || status == "subscribed") {
+      if (checked.size >= 128) checked.remove(checked.keys.first())
+      checked[id] = System.nanoTime() to status
+    }
+    return status
   }
 
   private var firstPage: Pair<Long, Shelf_Page>? = null
@@ -128,9 +145,13 @@ class Site_Session(site: String) : CookieJar {
 
   fun shelf(page: Int, refresh: Boolean, verifyOnly: Boolean = false): Shelf_Page {
     require(page in 1..10000)
+    if (refresh) checked.clear()
     if (page == 1 && !refresh)
       firstPage?.let {
-        if (System.nanoTime() - it.first < TimeUnit.SECONDS.toNanos(60)) return it.second
+        if (System.nanoTime() - it.first < TimeUnit.SECONDS.toNanos(60)) {
+          Network_Policy.hit(base.host)
+          return it.second
+        }
       }
     if (page == 1) firstPage = null
     val suffix = if (page == 1) "" else "/$page"

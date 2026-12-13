@@ -47,7 +47,7 @@ test("only include chapter links belonging to the selected comic", () => {
 });
 
 import { organizeSections, displayedTabs } from "../utils/chapters.ts";
-test("range tabs sort interleaved chapters, keep links and preserve website groups", () => {
+test("range tabs reverse a newest-first section, keep links and preserve website groups", () => {
   const chapters = Array.from({ length: 103 }, (_, index) => ({
     path: String(index + 1),
     title: "第" + (index + 1) + "話",
@@ -165,4 +165,77 @@ test("author results reuse the book grid with validated next pages", () => {
     ).next,
     undefined,
   );
+});
+
+test("19057 preserves the website order of split parts and their links", () => {
+  // Synthetic newest-first HTML, using the chapter names from the screenshot.
+  const titles = [
+    "第10回后篇",
+    "第10回",
+    "第10回前篇",
+    "第09回后篇",
+    "第09回中",
+    "第09回",
+    "第08回前篇",
+    "第07回后篇",
+    "第07回中篇",
+    "第07回前篇",
+    "第06回后篇",
+    "第06回中篇",
+    "第06回前篇",
+    "第5回后篇",
+    "第05回",
+    "第04回",
+    "第03回",
+    "第02回",
+    "第01回下",
+    "第01回",
+  ];
+  const links = titles.map(
+    (title, i) => `<a href="/comic/19057/${i + 1}.html" title="${title}"></a>`,
+  );
+  const { sections } = parseDetails(
+    `<h4>单话</h4><div class="chapter-list">${links.join("")}</div>`,
+    "/comic/19057/",
+  );
+  const [main] = organizeSections(sections);
+  const list = main.tabs[0].chapters;
+  assert.deepEqual(
+    list.map((c) => c.title),
+    [...titles].reverse(),
+  );
+  assert.equal(list[0].path, "/comic/19057/20.html");
+  assert.deepEqual(
+    displayedTabs(main.tabs, true)[0].chapters,
+    sections[0].chapters,
+  );
+  assert.equal(sections[0].chapters[0].title, "第10回后篇");
+});
+
+test("keep interleaved extras and split parts across tab boundaries in both directions", () => {
+  const chapters = Array.from({ length: 29 }, (_, i) => ({
+    title: `第${i + 1}話`,
+    path: String(i),
+  }));
+  for (const title of ["第30話上", "幕間", "第30話", "第30話後篇"]) {
+    chapters.push({ title, path: title });
+  }
+  for (const source of [chapters, [...chapters].reverse()]) {
+    const [main, extras] = organizeSections([
+      { label: "單話", chapters: source },
+      { label: "番外篇", chapters: source },
+    ]);
+    assert.deepEqual(
+      main.tabs.flatMap((t) => t.chapters),
+      chapters,
+    );
+    assert.deepEqual(
+      extras.tabs.flatMap((t) => t.chapters),
+      source,
+    );
+    assert.deepEqual(
+      displayedTabs(main.tabs, true).flatMap((t) => t.chapters),
+      [...chapters].reverse(),
+    );
+  }
 });

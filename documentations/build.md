@@ -8,7 +8,9 @@ Install Node.js 24, npm 11, Android Studio with its bundled JBR (25 here), SDK P
 
 ## 验证 / Verification
 
-在仓库根目录执行以下命令。测试使用合成页面，不写入真实账号。首次构建需要联网。Run from the repository root. Parser tests use synthetic pages without account writes. The first build requires network access.
+在仓库根目录执行。安装依赖和首次构建需要联网。依赖就绪后，单独运行 `npm test` 即可离线测试。测试使用本地样本或模拟响应，`tests/offline.mjs` 会拦截 fetch 和 TCP、UDP 连接。Android 依赖已缓存时，可在 android 目录运行 `./gradlew --offline :account:testDebugUnitTest`。
+
+Run from the repository root. Installing dependencies and the first build require network access. Once installed, run `npm test` independently with local fixtures and mock responses. The test preload blocks fetch, TCP and UDP connections. With Android dependencies cached, run `./gradlew --offline :account:testDebugUnitTest` from the android directory.
 
 ```bash
 export PATH="$HOME/.local/share/manhuagui-tools/node/bin:$PATH"
@@ -48,3 +50,13 @@ Comments load on demand from the selected site. Posting verifies the native sess
 界面使用简体原文作为 JSON 键。新增语言时，复制 `locales/zh-CN.json`，以语言代码命名文件，只翻译值。在 `utils/language.ts` 的 `languages` 中注册文件与语言自称，设置页会自动列出。保留键值两端的空格。新增文案调用 `useTranslation()` 返回的函数。原生后台任务使用 `utils/alerts.ts` 中列出的文案，在启动和切换语言时同步。执行 `npm test` 核对键集合。
 
 Copy `locales/zh-CN.json` to a new locale file and translate the values, preserving spaces. Register its import and native name in `languages` in `utils/language.ts`. Settings lists registered languages automatically. Use the function returned by `useTranslation()` for new UI strings. Native background messages listed in `utils/alerts.ts` are synchronized on startup and language changes. Run `npm test` to verify resource coverage.
+
+## 请求调度与统计 / Request scheduling and diagnostics
+
+简繁站的公共页面、登录会话和下载目录共用一个串行队列，发起请求至少间隔 900 毫秒。公共页面只合并同时进行的同网址读取，账号写入与下载任务独立处理。允许缓存的普通详情在内存中保留最多 60 秒，订阅状态按会话保留 30 秒，变更订阅时重新核实。403、429、503 或连续失败会暂停对应队列，服务器要求的更长等待时间优先。正文图片单独调度。
+
+「设置 → 实验室 → 网络统计」只在内存中按域名记录本次进程最近一小时的计数，不保存请求地址、搜索词或凭据。缓存命中包括详情、订阅状态、书架首页及阅读器 HTTP 图片缓存。命中率为命中次数除以命中次数与网络请求次数之和。封面、头像、本机下载文件及图片内存重绘均不计入。阅读器的「预加载页数」控制可见范围之外的预读，关闭后仍会加载滑动中进入屏幕的页面。
+
+Public pages, account requests and chapter metadata share one serial queue across both sites, with at least 900 ms between starts. Concurrent public reads of the same URL share one request. Account writes and downloads stay separate. Eligible details are cached in memory for up to 60 seconds. Subscription checks are cached per session for 30 seconds and rechecked on changes. HTTP 403, 429, 503 and repeated failures pause the affected queue, respecting longer Retry-After values. Manga images use a separate queue.
+
+Settings → Labs → Network statistics shows rolling, in-memory counts by host for the current process. Counters retain no URLs, queries or credentials. The hourly hit rate divides hits by hits plus network attempts. Hits include details, subscription checks, the first shelf page and HTTP-cached manga pages. Covers, avatars, offline files and in-memory redraws are excluded. Turning off preloading still allows pages that enter the viewport during a swipe to load.

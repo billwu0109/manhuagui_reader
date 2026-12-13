@@ -11,6 +11,7 @@ export const defaults = {
   brightness: -1,
   edge: 0.3,
   automatic: 0,
+  preload: 1,
   next: true,
   display: true,
 };
