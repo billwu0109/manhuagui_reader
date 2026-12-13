@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import React, { useEffect, useState, useRef } from "react";
 import { View, Alert, ToastAndroid, Modal, Pressable } from "react-native";
 import { Text, IconButton, Button, useTheme, Icon } from "react-native-paper";
@@ -13,6 +14,8 @@ export default function Rating({
   id: string;
   score: string;
 }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
   const key = "rating." + site + "." + id;
   const [rated, setRated] = useState<number>();
@@ -34,13 +37,15 @@ export default function Rating({
       setRated(stars);
       setVisible(false);
       await AsyncStorage.setItem(key, String(stars)).catch(() =>
-        Alert.alert("评分已提交，但本机未能保存记录"),
+        Alert.alert(translate("评分已提交，但本机未能保存记录")),
       );
-      ToastAndroid.show("评分已提交", ToastAndroid.SHORT);
+      ToastAndroid.show(translate("评分已提交"), ToastAndroid.SHORT);
     } catch (error) {
       Alert.alert(
-        "评分未确认",
-        error instanceof Error ? error.message : "请稍后查看",
+        translate("评分未确认"),
+        error instanceof Error
+          ? translate(error.message)
+          : translate("请稍后查看"),
       );
     } finally {
       pending.current = false;
@@ -51,7 +56,7 @@ export default function Rating({
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="为漫画评分"
+        accessibilityLabel={translate("为漫画评分")}
         disabled={rated === undefined}
         onPress={() => {
           setStars(rated || 0);
@@ -66,7 +71,10 @@ export default function Rating({
       >
         <Icon source="star" color={colors.primary} size={18} />
         <Text style={{ color: colors.primary }}>
-          评分 {score || "暂无"} · {rated ? "已评 " + rated + " 星" : "打分"}
+          {translate("评分")} {score || translate("暂无")} ·{" "}
+          {rated
+            ? translate("已评 ") + rated + translate(" 星")
+            : translate("打分")}
         </Text>
       </Pressable>
       <Modal
@@ -98,7 +106,7 @@ export default function Rating({
             }}
           >
             <Text variant="titleLarge">
-              {rated ? "我的评分" : "为这部漫画打分"}
+              {rated ? translate("我的评分") : translate("为这部漫画打分")}
             </Text>
             <View style={{ flexDirection: "row" }}>
               {[1, 2, 3, 4, 5].map((value) => (
@@ -108,7 +116,7 @@ export default function Rating({
                   iconColor={colors.primary}
                   size={28}
                   style={{ margin: 1 }}
-                  accessibilityLabel={value + " 星"}
+                  accessibilityLabel={value + translate(" 星")}
                   onPress={() => {
                     if (!rated && !busy) setStars(value);
                   }}
@@ -116,11 +124,20 @@ export default function Rating({
               ))}
             </View>
             <Text>
-              {["请选择星级", "差劲", "无聊", "一般", "好看", "力荐"][stars]}
+              {
+                [
+                  translate("请选择星级"),
+                  translate("差劲"),
+                  translate("无聊"),
+                  translate("一般"),
+                  translate("好看"),
+                  translate("力荐"),
+                ][stars]
+              }
             </Text>
             <View style={{ flexDirection: "row", gap: 12 }}>
               <Button disabled={busy} onPress={() => setVisible(false)}>
-                {rated ? "关闭" : "取消"}
+                {rated ? translate("关闭") : translate("取消")}
               </Button>
               {!rated && (
                 <Button
@@ -129,7 +146,7 @@ export default function Rating({
                   disabled={busy || !stars}
                   onPress={submit}
                 >
-                  提交
+                  {translate("提交")}
                 </Button>
               )}
             </View>

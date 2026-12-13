@@ -1,4 +1,4 @@
-import { PermissionsAndroid, Platform } from "react-native";
+import { useTranslation } from "../utils/language";
 import { useTheme } from "react-native-paper";
 import ChapterGrid from "./ChapterGrid";
 import React, { useState } from "react";
@@ -25,6 +25,8 @@ export default function DownloadPicker({
   close: () => void;
   manage: () => void;
 }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
   const tasks = useDownloads();
   const known = new Map(tasks.map((item) => [item.key, item.state]));
@@ -63,18 +65,20 @@ export default function DownloadPicker({
           <IconButton
             icon="arrow-left"
             size={30}
-            accessibilityLabel="返回"
+            accessibilityLabel={translate("返回")}
             onPress={close}
           />
           <Text variant="titleLarge" style={{ flex: 1 }}>
-            选择章节
+            {translate("选择章节")}
           </Text>
-          <Button onPress={manage}>下载管理</Button>
+          <Button onPress={manage}>{translate("下载管理")}</Button>
         </View>
         <ScrollView keyboardShouldPersistTaps="handled">
           <Text variant="titleMedium">{book.title}</Text>
           <Text style={{ marginVertical: 8 }}>
-            请仅保存获授权的内容，仅供参考学习，下载后请24小时内删除。
+            {translate(
+              "请仅保存获授权的内容，仅供参考学习，下载后请24小时内删除。",
+            )}
           </Text>
           <View style={{ flexDirection: "row" }}>
             <Button
@@ -82,9 +86,11 @@ export default function DownloadPicker({
                 setSelected(new Set(available.map((row) => row.key)))
               }
             >
-              全选所有分组
+              {translate("全选所有分组")}
             </Button>
-            <Button onPress={() => setSelected(new Set())}>取消全选</Button>
+            <Button onPress={() => setSelected(new Set())}>
+              {translate("取消全选")}
+            </Button>
           </View>
           <ChapterGrid
             sections={sections}
@@ -95,12 +101,12 @@ export default function DownloadPicker({
               const checked = selected.has(key);
               const label =
                 state === "complete"
-                  ? "已下载"
+                  ? translate("已下载")
                   : state
-                    ? "任务中"
+                    ? translate("任务中")
                     : checked
-                      ? "已选择"
-                      : "未选择";
+                      ? translate("已选择")
+                      : translate("未选择");
               return (
                 <Pressable
                   key={path}
@@ -176,25 +182,17 @@ export default function DownloadPicker({
           }}
         >
           <Icon source="check-circle" size={16} color={colors.primary} />
-          <Text variant="labelSmall">已选择</Text>
+          <Text variant="labelSmall">{translate("已选择")}</Text>
           <Icon source="clock-outline" size={16} color={colors.primary} />
-          <Text variant="labelSmall">任务中</Text>
+          <Text variant="labelSmall">{translate("任务中")}</Text>
           <Icon source="download-circle" size={16} color={colors.primary} />
-          <Text variant="labelSmall">已下载</Text>
+          <Text variant="labelSmall">{translate("已下载")}</Text>
         </View>
         <Button
           style={{ marginVertical: 12 }}
           mode="contained"
           disabled={!picked.length}
-          onPress={async () => {
-            if (Platform.OS === "android" && Platform.Version >= 33) {
-              const permission =
-                PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
-              if (
-                !(await PermissionsAndroid.check(permission).catch(() => false))
-              )
-                await PermissionsAndroid.request(permission).catch(() => {});
-            }
+          onPress={() => {
             enqueue(
               picked.map((item) => ({
                 ...item,
@@ -208,13 +206,14 @@ export default function DownloadPicker({
               })),
             );
             ToastAndroid.show(
-              "已加入队列 · 我的 → 下载管理",
+              translate("已加入队列 · 我的 → 下载管理"),
               ToastAndroid.SHORT,
             );
             close();
           }}
         >
-          下载所选章节（{picked.length}）
+          {translate("下载所选章节（")}
+          {picked.length}）
         </Button>
       </SafeAreaView>
     </Modal>

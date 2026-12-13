@@ -37,22 +37,3 @@ export function displayedTabs(tabs: ChapterTab[], descending: boolean) {
     .reverse()
     .map((tab) => ({ ...tab, chapters: [...tab.chapters].reverse() }));
 }
-
-export function searchChapters(sections: Section[], input: string) {
-  const normalize = (value: string) =>
-    value.toLowerCase().replace(/話/g, "话").replace(/\s/g, "");
-  const query = normalize(input);
-  if (!query) return [];
-  const numeric = /^\d+(?:\.\d+)?$/.test(query);
-  return sections.flatMap(({ label, chapters }) =>
-    chapters
-      .filter((chapter) =>
-        numeric
-          ? (chapter.title.match(/\d+(?:\.\d+)?/g) ?? []).some(
-              (value) => Number(value) === Number(query),
-            )
-          : normalize(chapter.title).includes(query),
-      )
-      .map((chapter) => ({ ...chapter, label })),
-  );
-}

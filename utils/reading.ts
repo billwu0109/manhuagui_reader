@@ -149,14 +149,18 @@ export async function chapterProgress(paths: string[]) {
   return labels;
 }
 
-export async function removeHistory(bookPath?: string) {
-  if (bookPath !== undefined && !/^\/comic\/\d+\/$/.test(bookPath))
+export async function removeHistory(bookPath?: string | string[]) {
+  const selected =
+    bookPath === undefined
+      ? undefined
+      : new Set(Array.isArray(bookPath) ? bookPath : [bookPath]);
+  if (selected && [...selected].some((path) => !/^\/comic\/\d+\/$/.test(path)))
     throw Error("无效漫画路径");
   const keys = (await AsyncStorage.getAllKeys()).filter((key) => {
     const path =
       /^reader\.last(\/comic\/\d+\/)$/.exec(key)?.[1] ??
       /^reader\.page(\/comic\/\d+\/)\d+\.html$/.exec(key)?.[1];
-    return path !== undefined && (bookPath === undefined || path === bookPath);
+    return path !== undefined && (!selected || selected.has(path));
   });
   if (keys.length) await AsyncStorage.multiRemove(keys);
 }

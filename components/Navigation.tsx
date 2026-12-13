@@ -1,3 +1,5 @@
+import { useTranslation } from "../utils/language";
+import { configureAlerts } from "../utils/alerts";
 import { useTheme } from "react-native-paper";
 import Downloads from "./Downloads";
 import { restoreDownloads } from "../utils/downloadQueue";
@@ -5,7 +7,7 @@ import ScreenTransition from "./ScreenTransition";
 import Explore from "./Explore";
 import BackPreview from "./BackPreview";
 import React, { useEffect, useState } from "react";
-import { BackHandler, View, StyleSheet } from "react-native";
+import { AppState, BackHandler, View, StyleSheet } from "react-native";
 import {
   ActivityIndicator,
   BottomNavigation,
@@ -20,14 +22,16 @@ import Details from "./Details";
 import Library from "./Library";
 import Profile from "./Profile";
 
-const routes = [
-  { key: "home", title: "首页", icon: "home" },
-  { key: "categories", title: "分类", icon: "view-grid-outline" },
-  { key: "library", title: "书架", icon: "book-open-variant" },
-  { key: "profile", title: "我的", icon: "account" },
-];
-
 export default function Navigation() {
+  const translate = useTranslation();
+
+  const routes = [
+    { key: "home", title: translate("首页"), icon: "home" },
+    { key: "categories", title: translate("分类"), icon: "view-grid-outline" },
+    { key: "library", title: translate("书架"), icon: "book-open-variant" },
+    { key: "profile", title: translate("我的"), icon: "account" },
+  ];
+
   const { colors } = useTheme();
   const layer = [
     StyleSheet.absoluteFill,
@@ -69,6 +73,27 @@ export default function Navigation() {
     );
     return () => subscription.remove();
   }, [index, selected, settings, groups.length, downloads]);
+  const seenRevision = React.useRef(0);
+  useEffect(() => {
+    if (!site) return;
+    let disposed = false;
+    const check = () =>
+      configureAlerts(site)
+        .then(({ revision }) => {
+          if (disposed || revision === seenRevision.current) return;
+          seenRevision.current = revision;
+          updateShelf((value) => value + 1);
+        })
+        .catch(() => {});
+    void check();
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state === "active") void check();
+    });
+    return () => {
+      disposed = true;
+      listener.remove();
+    };
+  }, [site, index, settings]);
   if (!site) return <ActivityIndicator />;
   const origin = "https://" + site + ".manhuagui.com";
   const home = () => {
@@ -98,7 +123,7 @@ export default function Navigation() {
               index === 0 && !search ? "auto" : "no-hide-descendants"
             }
           >
-            {index === 0 && !search && !selected && <ScreenTransition />}
+            {index === 0 && !search && <ScreenTransition />}
             <Discover
               visible={index === 0 && !selected && !search}
               resume={(record) => {
@@ -146,15 +171,15 @@ export default function Navigation() {
             <View style={[...layer, { justifyContent: "center" }]}>
               <ActivityIndicator />
               <Button onPress={() => setRetry((value) => value + 1)}>
-                等待首页分类数据，点击重试
+                {translate("等待首页分类数据，点击重试")}
               </Button>
-              <Button onPress={home}>返回首页</Button>
+              <Button onPress={home}>{translate("返回首页")}</Button>
             </View>
           )}
           {index > 1 && (
             <View key={index} collapsable={false} style={layer}>
               <View collapsable={false} style={{ flex: 1 }}>
-                {!downloads && !selected && !settings && <ScreenTransition />}
+                <ScreenTransition />
                 {index === 2 ? (
                   <Library
                     revision={revision}

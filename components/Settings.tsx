@@ -1,15 +1,13 @@
+import { useTranslation } from "../utils/language";
+import { LanguageContext, languages, type Language } from "../utils/language";
+import NotificationSettings from "./AlertSettings";
+import { configureAlerts } from "../utils/alerts";
 import StorageSettings from "./StorageSettings";
 import { useAppearance } from "./Appearance";
 import { useTheme } from "react-native-paper";
 import React, { useState, useEffect } from "react";
 import { View, ScrollView, Alert, BackHandler } from "react-native";
-import {
-  Text,
-  RadioButton,
-  Button,
-  IconButton,
-  List,
-} from "react-native-paper";
+import { Text, RadioButton, IconButton, List } from "react-native-paper";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import BackPreview from "./BackPreview";
 
@@ -25,10 +23,13 @@ export default function Settings({
   close: () => void;
   select: (site: Site) => void;
 }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
+  const locale = React.useContext(LanguageContext);
   const appearance = useAppearance();
   const [expanded, setExpanded] = useState(false);
-  const [choice, setChoice] = useState(site);
+
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     const listener = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -37,15 +38,18 @@ export default function Settings({
     });
     return () => listener.remove();
   }, [saving, close]);
-  async function save() {
+  async function switchSite(choice: Site) {
+    if (choice === site || saving) return;
     setSaving(true);
     try {
       await AsyncStorage.setItem(siteKey, choice);
+      await configureAlerts(choice);
       select(choice);
-      close();
     } catch {
+      await AsyncStorage.setItem(siteKey, site).catch(() => {});
+      Alert.alert(translate("无法保存站点"), translate("请稍后重试"));
+    } finally {
       setSaving(false);
-      Alert.alert("无法保存站点", "请稍后重试");
     }
   }
   return (
@@ -64,24 +68,17 @@ export default function Settings({
         <IconButton
           icon="arrow-left"
           size={30}
-          accessibilityLabel="返回我的"
+          accessibilityLabel={translate("返回我的")}
           disabled={saving}
           onPress={close}
         />
         <Text variant="headlineSmall" style={{ flex: 1, fontWeight: "700" }}>
-          设置
+          {translate("设置")}
         </Text>
-        <Button
-          disabled={saving || choice === site}
-          loading={saving}
-          onPress={save}
-        >
-          保存
-        </Button>
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
         <Text variant="titleMedium" style={{ color: colors.primary }}>
-          外观 · 即时保存
+          {translate("外观")}
         </Text>
         <View
           style={{
@@ -98,13 +95,30 @@ export default function Settings({
               )
             }
           >
-            <RadioButton.Item label="跟随设备" value="system" />
-            <RadioButton.Item label="浅色" value="light" />
-            <RadioButton.Item label="深色" value="dark" />
+            <RadioButton.Item label={translate("跟随设备")} value="system" />
+            <RadioButton.Item label={translate("浅色")} value="light" />
+            <RadioButton.Item label={translate("深色")} value="dark" />
+          </RadioButton.Group>
+        </View>
+        <Text variant="titleMedium" style={{ color: colors.primary }}>
+          {translate("界面语言")}
+        </Text>
+        <View style={{ backgroundColor: colors.surface, borderRadius: 18 }}>
+          <RadioButton.Group
+            value={locale.language}
+            onValueChange={(next) =>
+              locale
+                .change(next as Language)
+                .catch(() => Alert.alert(translate("无法保存语言设置")))
+            }
+          >
+            {Object.entries(languages).map(([code, value]) => (
+              <RadioButton.Item key={code} value={code} label={value.name} />
+            ))}
           </RadioButton.Group>
         </View>
         <List.Accordion
-          title="站点选择"
+          title={translate("站点选择")}
           expanded={expanded}
           onPress={() => setExpanded(!expanded)}
           style={{ backgroundColor: colors.surface, borderRadius: 18 }}
@@ -117,8 +131,8 @@ export default function Settings({
             }}
           >
             <RadioButton.Group
-              value={choice}
-              onValueChange={(value) => setChoice(value as Site)}
+              value={site}
+              onValueChange={(value) => switchSite(value as Site)}
             >
               {(["www", "tw"] as const).map((value) => (
                 <RadioButton.Item
@@ -133,9 +147,10 @@ export default function Settings({
             </RadioButton.Group>
           </View>
           <Text style={{ color: colors.onSurfaceVariant }}>
-            各站点分别登录，订阅随站点切换。最近阅读保存在本机。
+            {translate("各站点分别登录，订阅随站点切换。最近阅读保存在本机。")}
           </Text>
         </List.Accordion>
+        <NotificationSettings key={site} site={site} />
         <StorageSettings />
       </ScrollView>
     </View>

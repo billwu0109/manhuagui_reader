@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import { useTheme } from "react-native-paper";
 import { recentBooks, type RecentBook } from "../utils/reading";
 import React, { useEffect, useState } from "react";
@@ -22,6 +23,8 @@ export default function Discover({
   search: () => void;
   filters: (groups: FilterGroup[]) => void;
 }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
   const [recent, setRecent] = useState<RecentBook>();
   useEffect(() => {
@@ -51,10 +54,10 @@ export default function Discover({
           variant="headlineMedium"
           style={{ fontWeight: "700", padding: 6, flex: 1 }}
         >
-          首页
+          {translate("首页")}
         </Text>
         <Button icon="magnify" onPress={search}>
-          搜索
+          {translate("搜索")}
         </Button>
       </View>
       <View>
@@ -77,7 +80,7 @@ export default function Discover({
               }}
               onPress={() => setCategory(path)}
             >
-              {label}
+              {translate(label)}
             </Chip>
           ))}
         </ScrollView>
@@ -96,8 +99,13 @@ export default function Discover({
                 marginHorizontal: 5,
                 marginBottom: 14,
               }}
-              title={"继续阅读 · " + recent.book.title}
-              description={recent.title + " · 第 " + (recent.page + 1) + " 页"}
+              title={translate("继续阅读 · ") + recent.book.title}
+              description={
+                recent.title +
+                translate(" · 第 ") +
+                (recent.page + 1) +
+                translate(" 页")
+              }
               left={(props) => (
                 <List.Icon {...props} icon="book-open-page-variant-outline" />
               )}

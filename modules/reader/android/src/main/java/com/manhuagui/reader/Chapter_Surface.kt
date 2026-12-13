@@ -399,7 +399,9 @@ class Chapter_Surface(context: Context, appContext: AppContext) : ExpoView(conte
       else {
         if (current && index in store.failures) failedFrames.add(rect)
         val message =
-          if (index in store.failures) "第 ${index+1} 页加载失败 · 点击重试" else "加载中  ${index+1}"
+          if (index in store.failures)
+            context.readerText("第") + " " + (index + 1) + " " + context.readerText("页加载失败 · 点击重试")
+          else context.readerText("加载中") + "  " + (index + 1)
         canvas.drawText(
           message,
           rect.centerX(),

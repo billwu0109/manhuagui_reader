@@ -48,3 +48,9 @@ The app converts queries locally with opencc-js. See the license and dictionary 
 评论列表按需从当前站点读取。发言复用原生会话，先检查登录，再按官网表单提交一次。测试只核对请求格式，不发送公开评论。队列元数据保存在 AsyncStorage，图片按站点、漫画和章节写入 noBackupFilesDir。每次恢复重新加载章节清单，不持久化带签名的图片网址。离线阅读直接使用本机文件，独立于 HTTP 缓存。
 
 Comments load on demand from the selected site. Posting verifies the native session and submits the website form once. Tests inspect the request without publishing. AsyncStorage stores queue metadata. Images live in noBackupFilesDir by site, book and chapter. Resume refreshes the manifest without persisting signed URLs. Offline reading uses private files independently of the HTTP cache.
+
+## 界面翻译 / Interface translations
+
+界面使用简体原文作为 JSON 键。新增语言时，复制 `locales/zh-CN.json`，以语言代码命名文件，只翻译值。在 `utils/language.ts` 的 `languages` 中注册文件与语言自称，设置页会自动列出。保留键值两端的空格。新增文案调用 `useTranslation()` 返回的函数。原生后台任务使用 `utils/alerts.ts` 中列出的文案，在启动和切换语言时同步。执行 `npm test` 核对键集合。
+
+Copy `locales/zh-CN.json` to a new locale file and translate the values, preserving spaces. Register its import and native name in `languages` in `utils/language.ts`. Settings lists registered languages automatically. Use the function returned by `useTranslation()` for new UI strings. Native background messages listed in `utils/alerts.ts` are synchronized on startup and language changes. Run `npm test` to verify resource coverage.

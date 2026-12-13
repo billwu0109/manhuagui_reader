@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import { useTheme } from "react-native-paper";
 import React from "react";
 import { View } from "react-native";
@@ -14,8 +15,10 @@ export default function ContentWarning({
   confirm: () => void;
   close: () => void;
 }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
-  const traditional = message.includes("漫畫");
+
   return (
     <View
       style={{
@@ -42,7 +45,7 @@ export default function ContentWarning({
           variant="titleMedium"
           style={{ color: colors.onErrorContainer, fontWeight: "700" }}
         >
-          {traditional ? "限制級內容提醒" : "限制级内容提醒"}
+          {translate("限制级内容提醒")}
         </Text>
       </View>
       <Text
@@ -62,7 +65,7 @@ export default function ContentWarning({
         {action}
       </Button>
       <Button textColor={colors.onErrorContainer} onPress={close}>
-        返回
+        {translate("返回")}
       </Button>
     </View>
   );

@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, AppState, ToastAndroid } from "react-native";
 import { ActivityIndicator, Button } from "react-native-paper";
@@ -20,6 +21,8 @@ export function useSubscription({
   comic: Comic;
   changed: () => void;
 }) {
+  const translate = useTranslation();
+
   const [status, setStatus] = useState<State>("unknown");
   const [busy, setBusy] = useState(true);
   const pending = useRef(false);
@@ -34,14 +37,21 @@ export function useSubscription({
     if (desired !== null) {
       changed();
       if (result === "unknown")
-        Alert.alert("网站状态暂未确认", "请重新检查订阅状态，避免重复提交。");
+        Alert.alert(
+          translate("网站状态暂未确认"),
+          translate("请重新检查订阅状态，避免重复提交。"),
+        );
       else if (result === "available" || result === "subscribed") {
         if ((result === "subscribed") === desired)
           ToastAndroid.show(
-            desired ? "已添加订阅" : "已取消订阅",
+            desired ? translate("已添加订阅") : translate("已取消订阅"),
             ToastAndroid.SHORT,
           );
-        else Alert.alert("订阅未变更", "网站尚未更新，请稍后再试。");
+        else
+          Alert.alert(
+            translate("订阅未变更"),
+            translate("网站尚未更新，请稍后再试。"),
+          );
       }
     }
     setBusy(false);
@@ -64,16 +74,16 @@ export function useSubscription({
     else if (!subscribed) void sync(true);
     else
       Alert.alert(
-        "取消订阅？",
-        "将从 " +
+        translate("取消订阅？"),
+        translate("将从 ") +
           site +
-          ".manhuagui.com 的书架移除《" +
+          translate(".manhuagui.com 的书架移除《") +
           comic.title +
-          "》。本机阅读记录会保留。",
+          translate("》。本机阅读记录会保留。"),
         [
-          { text: "保留", style: "cancel" },
+          { text: translate("保留"), style: "cancel" },
           {
-            text: "取消订阅",
+            text: translate("取消订阅"),
             style: "destructive",
             onPress: () => void sync(false),
           },
@@ -90,6 +100,8 @@ export default function SubscriptionButton({
   subscription: ReturnType<typeof useSubscription>;
   reader?: boolean;
 }) {
+  const translate = useTranslation();
+
   const { site, status, subscribed, busy, press, afterLogin } = subscription;
   if (status === "guest" || status === "expired")
     return <Account site={site} afterLogin={afterLogin} />;
@@ -100,10 +112,10 @@ export default function SubscriptionButton({
         textColor="#ABF2D9"
         style={{ minWidth: 92 }}
         accessibilityState={{ busy: true, disabled: true }}
-        accessibilityLabel="正在同步订阅"
+        accessibilityLabel={translate("正在同步订阅")}
         icon={() => <ActivityIndicator size={18} color="#ABF2D9" />}
       >
-        同步中
+        {translate("同步中")}
       </Button>
     );
   if (reader)
@@ -115,10 +127,10 @@ export default function SubscriptionButton({
         compact
         accessibilityLabel={
           status === "unknown"
-            ? "重新检查订阅"
+            ? translate("重新检查订阅")
             : subscribed
-              ? "取消订阅"
-              : "添加订阅"
+              ? translate("取消订阅")
+              : translate("添加订阅")
         }
         icon={
           status === "unknown"
@@ -129,7 +141,11 @@ export default function SubscriptionButton({
         }
         onPress={press}
       >
-        {status === "unknown" ? "重试" : subscribed ? "已订阅" : "订阅"}
+        {status === "unknown"
+          ? translate("重试")
+          : subscribed
+            ? translate("已订阅")
+            : translate("订阅")}
       </Button>
     );
   return (
@@ -147,12 +163,12 @@ export default function SubscriptionButton({
       onPress={press}
     >
       {busy
-        ? "正在核对订阅"
+        ? translate("正在核对订阅")
         : subscribed
-          ? "取消订阅"
+          ? translate("取消订阅")
           : status === "unknown"
-            ? "重新检查订阅"
-            : "添加订阅"}
+            ? translate("重新检查订阅")
+            : translate("添加订阅")}
     </Button>
   );
 }

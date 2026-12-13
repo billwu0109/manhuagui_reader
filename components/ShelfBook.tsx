@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import { useTheme } from "react-native-paper";
 import { Image, Pressable, View } from "react-native";
 import { Icon, ProgressBar, Text } from "react-native-paper";
@@ -9,7 +10,8 @@ export default function ShelfBook({
   book,
   progress,
   subtitle,
-  onRemove,
+  onManage,
+  pinned,
   updateLine,
   highlighted,
   columns,
@@ -19,13 +21,16 @@ export default function ShelfBook({
   book: Comic;
   progress?: Progress;
   subtitle?: string;
-  onRemove?: () => void;
+  pinned?: boolean;
+  onManage?: () => void;
   updateLine?: string;
   highlighted?: boolean;
   columns: number;
   select: (book: Comic) => void;
   origin: string;
 }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
   const grid = columns > 1;
   const cover = grid
@@ -35,10 +40,8 @@ export default function ShelfBook({
     <Pressable
       accessibilityRole="button"
       onPress={() => select(book)}
-      onLongPress={onRemove}
-      accessibilityHint={
-        onRemove ? "长按删除这部漫画的本机阅读记录" : undefined
-      }
+      onLongPress={onManage}
+      accessibilityHint={onManage ? translate("长按批量管理") : undefined}
       style={{
         width: (100 / columns + "%") as `${number}%`,
         flexDirection: grid ? "column" : "row",
@@ -71,6 +74,21 @@ export default function ShelfBook({
         ) : (
           <Icon source="book-outline" size={38} />
         )}
+        {pinned && (
+          <View
+            accessibilityLabel={translate("已置顶")}
+            style={{
+              position: "absolute",
+              top: 4,
+              right: 4,
+              padding: 4,
+              borderRadius: 14,
+              backgroundColor: colors.primary,
+            }}
+          >
+            <Icon source="pin" color={colors.onPrimary} size={16} />
+          </View>
+        )}
       </View>
       <View style={{ flex: grid ? undefined : 1, gap: grid ? 4 : 9 }}>
         <Text
@@ -100,14 +118,14 @@ export default function ShelfBook({
           {subtitle
             ? subtitle
             : progress
-              ? (updateLine ? "上次读到 " : "") +
+              ? (updateLine ? translate("上次读到 ") : "") +
                 progress.title +
-                " · 第 " +
+                translate(" · 第 ") +
                 (progress.page + 1) +
-                " 页"
+                translate(" 页")
               : book.chapter
-                ? (grid ? "" : "更新至 ") + book.chapter
-                : "暂无更新信息"}
+                ? (grid ? "" : translate("更新至 ")) + book.chapter
+                : translate("暂无更新信息")}
         </Text>
         {progress && (
           <ProgressBar

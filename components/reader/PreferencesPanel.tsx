@@ -1,3 +1,4 @@
+import { useTranslation } from "../../utils/language";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "react-native-paper";
 import React from "react";
@@ -15,6 +16,8 @@ export default function PreferencesPanel({
   update: (changes: Partial<Preferences>) => void;
   close: () => void;
 }) {
+  const translate = useTranslation();
+
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const choices = (
@@ -75,48 +78,49 @@ export default function PreferencesPanel({
         }}
       >
         <Text variant="titleLarge" style={{ flex: 1 }}>
-          全局阅读设置
+          {translate("全局阅读设置")}
         </Text>
-        <Button onPress={close}>完成</Button>
+        <Button onPress={close}>{translate("完成")}</Button>
       </View>
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 28 }}>
         {choices("mode", [
-          ["向右读", "ltr"],
-          ["向左读", "rtl"],
-          ["上下滚动", "scroll"],
+          [translate("向右读"), "ltr"],
+          [translate("向左读"), "rtl"],
+          [translate("上下滚动"), "scroll"],
         ])}
-        {preferences.mode !== "scroll" && toggle("spread", "双页并排")}
+        {preferences.mode !== "scroll" &&
+          toggle("spread", translate("双页并排"))}
         {!preferences.spread &&
           preferences.mode !== "scroll" &&
           choices("fit", [
-            ["完整显示", "contain"],
-            ["适应宽度", "width"],
-            ["适应高度", "height"],
+            [translate("完整显示"), "contain"],
+            [translate("适应宽度"), "width"],
+            [translate("适应高度"), "height"],
           ])}
-        {toggle("crop", "自动裁剪白边")}
-        {toggle("next", "读完自动进入下一章")}
-        {toggle("volume", "音量键翻页")}
-        {toggle("display", "显示页码、时间和电量")}
-        <Text variant="titleMedium">自动翻页</Text>
+        {toggle("crop", translate("自动裁剪白边"))}
+        {toggle("next", translate("读完自动进入下一章"))}
+        {toggle("volume", translate("音量键翻页"))}
+        {toggle("display", translate("显示页码、时间和电量"))}
+        <Text variant="titleMedium">{translate("自动翻页")}</Text>
         {choices("automatic", [
-          ["关闭", 0],
-          ["5 秒", 5],
-          ["10 秒", 10],
-          ["20 秒", 20],
+          [translate("关闭"), 0],
+          [translate("5 秒"), 5],
+          [translate("10 秒"), 10],
+          [translate("20 秒"), 20],
         ])}
-        <Text variant="titleMedium">点击翻页区域 · 每侧</Text>
+        <Text variant="titleMedium">{translate("点击翻页区域 · 每侧")}</Text>
         {choices("edge", [
           ["20%", 0.2],
           ["30%", 0.3],
           ["40%", 0.4],
         ])}
-        <Text variant="titleMedium">阅读背景</Text>
+        <Text variant="titleMedium">{translate("阅读背景")}</Text>
         {choices("background", [
-          ["墨黑", "#101311"],
-          ["米白", "#FAF3DF"],
-          ["灰绿", "#9BB6A7"],
+          [translate("墨黑"), "#101311"],
+          [translate("米白"), "#FAF3DF"],
+          [translate("灰绿"), "#9BB6A7"],
         ])}
-        {toggle("warm", "护眼暖色")}
+        {toggle("warm", translate("护眼暖色"))}
         <View
           style={{
             flexDirection: "row",
@@ -125,15 +129,17 @@ export default function PreferencesPanel({
           }}
         >
           <Text>
-            亮度 ·{" "}
+            {translate("亮度 ·")}{" "}
             {preferences.brightness < 0
-              ? "跟随系统"
+              ? translate("跟随系统")
               : Math.round(preferences.brightness * 100) + "%"}
           </Text>
-          <Button onPress={() => update({ brightness: -1 })}>恢复系统</Button>
+          <Button onPress={() => update({ brightness: -1 })}>
+            {translate("恢复系统")}
+          </Button>
         </View>
         <Slider
-          accessibilityLabel="阅读亮度"
+          accessibilityLabel={translate("阅读亮度")}
           minimumValue={0.06}
           maximumValue={1}
           value={preferences.brightness < 0 ? 0.5 : preferences.brightness}

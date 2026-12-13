@@ -1,9 +1,12 @@
+import { useTranslation } from "../utils/language";
 import React, { useEffect, useState } from "react";
 import { Button, Menu } from "react-native-paper";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { labels, options, type Order } from "../utils/bookSort";
 
 export function useBookSort(scope: string) {
+  const translate = useTranslation();
+
   const key = "preferences.sort." + scope;
   const choices = options[scope];
   const [value, setValue] = useState<Order>();
@@ -29,17 +32,17 @@ export function useBookSort(scope: string) {
         <Button
           compact
           icon="sort"
-          accessibilityLabel={"排序，" + labels[order]}
+          accessibilityLabel={translate("排序，") + translate(labels[order])}
           onPress={() => show(true)}
         >
-          {labels[order]}
+          {translate(labels[order])}
         </Button>
       }
     >
       {choices.map((choice) => (
         <Menu.Item
           key={choice}
-          title={labels[choice]}
+          title={translate(labels[choice])}
           trailingIcon={choice === order ? "check" : undefined}
           onPress={() => {
             show(false);

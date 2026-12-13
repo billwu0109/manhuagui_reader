@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import ShelfBook from "./ShelfBook";
 import { useTheme } from "react-native-paper";
 import { readerHeaders } from "../utils/network";
@@ -37,6 +38,8 @@ export default function CatalogGrid({
   filters?: (groups: FilterGroup[]) => void;
   cache?: boolean;
 }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
   const [page, setPage] = useState<Catalog>({ books: [] });
   const [retry, setRetry] = useState({ path: category, append: false });
@@ -99,9 +102,11 @@ export default function CatalogGrid({
       }
       setError(
         cached
-          ? "网络异常，显示上次保存的目录"
-          : "加载失败 · " +
-              (reason instanceof Error ? reason.message : "请稍后重试"),
+          ? translate("网络异常，显示上次保存的目录")
+          : translate("加载失败 · ") +
+              (reason instanceof Error
+                ? translate(reason.message)
+                : translate("请稍后重试")),
       );
     } finally {
       clearTimeout(timer);
@@ -125,7 +130,7 @@ export default function CatalogGrid({
         <View style={{ alignItems: "center" }}>
           <Text>{error}</Text>
           <Button onPress={() => load(retry.path, retry.append)}>
-            重新加载
+            {translate("重新加载")}
           </Button>
         </View>
       ) : null}
@@ -172,8 +177,8 @@ export default function CatalogGrid({
           ) : !error ? (
             <Text style={{ textAlign: "center", padding: 32 }}>
               {search
-                ? "没有找到相关漫画，试试其他名称或作者"
-                : "没有符合条件的漫画"}
+                ? translate("没有找到相关漫画，试试其他名称或作者")
+                : translate("没有符合条件的漫画")}
             </Text>
           ) : undefined
         }

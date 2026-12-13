@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import { reactToBook } from "../utils/reactions";
 import { useTheme } from "react-native-paper";
 import React, { useState, useRef, useEffect } from "react";
@@ -49,6 +50,8 @@ export default function Comments({
   visible: boolean;
   expand: () => void;
 }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
   const { site, status, afterLogin } = subscription;
   const [sort, setSort] = useState("hot");
@@ -75,8 +78,10 @@ export default function Comments({
       setLiked((previous) => new Map(previous).set(entry.id, entry.likes + 1));
     } catch (error) {
       Alert.alert(
-        "点赞未确认",
-        error instanceof Error ? error.message : "请稍后查看",
+        translate("点赞未确认"),
+        error instanceof Error
+          ? translate(error.message)
+          : translate("请稍后查看"),
       );
     } finally {
       likePending.current = false;
@@ -157,20 +162,26 @@ export default function Comments({
       );
       if (response === "guest" || response === "expired") {
         afterLogin();
-        Alert.alert("请重新登录", "评论草稿已保留。");
+        Alert.alert(translate("请重新登录"), translate("评论草稿已保留。"));
         return;
       }
       const result = JSON.parse(response);
       if (Number(result.status) !== 1) {
-        Alert.alert("未能发表", result.msg || "请检查网站提示");
+        Alert.alert(
+          translate("未能发表"),
+          result.msg || translate("请检查网站提示"),
+        );
         return;
       }
       setDraft("");
       setReply(undefined);
-      ToastAndroid.show(result.msg || "已发表", ToastAndroid.LONG);
+      ToastAndroid.show(result.msg || translate("已发表"), ToastAndroid.LONG);
       reset("latest");
     } catch {
-      Alert.alert("无法确认发表结果", "请先刷新最新评论，避免重复发表。");
+      Alert.alert(
+        translate("无法确认发表结果"),
+        translate("请先刷新最新评论，避免重复发表。"),
+      );
     } finally {
       pending.current = false;
       setPosting(false);
@@ -183,10 +194,10 @@ export default function Comments({
       setDraft("");
       return close();
     }
-    Alert.alert("丢弃评论草稿？", undefined, [
-      { text: "继续编辑" },
+    Alert.alert(translate("丢弃评论草稿？"), undefined, [
+      { text: translate("继续编辑") },
       {
-        text: "丢弃",
+        text: translate("丢弃"),
         onPress: () => {
           setDraft("");
           setReply(undefined);
@@ -200,8 +211,8 @@ export default function Comments({
       value={sort}
       onValueChange={reset}
       buttons={[
-        { value: "latest", label: "最新" },
-        { value: "hot", label: "热门" },
+        { value: "latest", label: translate("最新") },
+        { value: "hot", label: translate("热门") },
       ]}
     />
   );
@@ -245,7 +256,7 @@ export default function Comments({
         <Button
           compact
           icon={liked.has(entry.id) ? "thumb-up" : "thumb-up-outline"}
-          accessibilityLabel={"点赞 " + entry.author}
+          accessibilityLabel={translate("点赞 ") + entry.author}
           loading={liking === entry.id}
           onPress={() => like(entry)}
         >
@@ -260,7 +271,7 @@ export default function Comments({
               expand();
             }}
           >
-            回复
+            {translate("回复")}
           </Button>
         )}
       </View>
@@ -276,9 +287,11 @@ export default function Comments({
             justifyContent: "space-between",
           }}
         >
-          <Text variant="titleMedium">评论 {total ?? ""}</Text>
+          <Text variant="titleMedium">
+            {translate("评论")} {total ?? ""}
+          </Text>
           <Button icon="pencil-outline" onPress={expand}>
-            写评论
+            {translate("写评论")}
           </Button>
         </View>
         {tabs}
@@ -286,12 +299,14 @@ export default function Comments({
         {loading ? (
           <ActivityIndicator />
         ) : failed ? (
-          <Button onPress={() => reset(sort)}>评论加载失败，重试</Button>
+          <Button onPress={() => reset(sort)}>
+            {translate("评论加载失败，重试")}
+          </Button>
         ) : !threads.length ? (
-          <Text>暂无评论</Text>
+          <Text>{translate("暂无评论")}</Text>
         ) : null}
         <Button mode="outlined" onPress={expand}>
-          查看全部评论
+          {translate("查看全部评论")}
         </Button>
       </View>
       {visible && (
@@ -308,16 +323,16 @@ export default function Comments({
                 icon="arrow-left"
                 size={30}
                 onPress={leave}
-                accessibilityLabel="关闭评论"
+                accessibilityLabel={translate("关闭评论")}
               />
               <Text variant="titleLarge" style={{ flex: 1 }}>
-                评论 {total ?? ""}
+                {translate("评论")} {total ?? ""}
               </Text>
               <IconButton
                 icon="refresh"
                 onPress={() => reset(sort)}
                 disabled={loading}
-                accessibilityLabel="刷新评论"
+                accessibilityLabel={translate("刷新评论")}
               />
             </View>
             {tabs}
@@ -332,11 +347,11 @@ export default function Comments({
                   <ActivityIndicator style={{ margin: 20 }} />
                 ) : failed ? (
                   <Button onPress={() => refresh((n) => n + 1)}>
-                    加载失败，点击重试
+                    {translate("加载失败，点击重试")}
                   </Button>
                 ) : !threads.length ? (
                   <Text style={{ textAlign: "center", padding: 25 }}>
-                    暂无评论
+                    {translate("暂无评论")}
                   </Text>
                 ) : undefined
               }
@@ -357,14 +372,15 @@ export default function Comments({
                       icon="close"
                       onPress={() => setReply(undefined)}
                     >
-                      回复 {reply.author} · 取消回复
+                      {translate("回复")} {reply.author}{" "}
+                      {translate("· 取消回复")}
                     </Button>
                   )}
                   <TextInput
                     key={reply?.id ?? "main"}
                     autoFocus={!!reply}
                     mode="outlined"
-                    placeholder="写下公开评论"
+                    placeholder={translate("写下公开评论")}
                     multiline
                     maxLength={1000}
                     value={draft}
@@ -386,13 +402,17 @@ export default function Comments({
                       loading={posting}
                       disabled={!draft.trim() || posting}
                       onPress={() =>
-                        Alert.alert("公开发表到漫画柜？", draft.trim(), [
-                          { text: "取消" },
-                          { text: "发表", onPress: publish },
-                        ])
+                        Alert.alert(
+                          translate("公开发表到漫画柜？"),
+                          draft.trim(),
+                          [
+                            { text: translate("取消") },
+                            { text: translate("发表"), onPress: publish },
+                          ],
+                        )
                       }
                     >
-                      发表
+                      {translate("发表")}
                     </Button>
                   </View>
                 </>
@@ -401,13 +421,13 @@ export default function Comments({
                   loading={subscription.busy}
                   onPress={subscription.press}
                 >
-                  检查登录状态
+                  {translate("检查登录状态")}
                 </Button>
               ) : (
                 <Account
                   site={site}
                   afterLogin={afterLogin}
-                  actionLabel="登录后发表评论"
+                  actionLabel={translate("登录后发表评论")}
                 />
               )}
             </View>

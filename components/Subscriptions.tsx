@@ -1,3 +1,5 @@
+import { useShelfTools } from "./ShelfTools";
+import { useTranslation } from "../utils/language";
 import { rememberUpdates } from "../utils/updateDates";
 import { subscriptionUpdates, type RecentBook } from "../utils/reading";
 import { sorted } from "../utils/bookSort";
@@ -13,6 +15,7 @@ import type { Comic } from "../utils/catalog";
 
 type Subscription = Comic & { addedAt?: number; latestPath?: string };
 const account = requireNativeModule<{
+  removeFromShelf(site: Site, owner: string, id: string): Promise<string>;
   subscriptions(site: Site, page: number, refresh: boolean): Promise<string>;
 }>("ManhuaguiAccount");
 export default function Subscriptions({
@@ -30,7 +33,10 @@ export default function Subscriptions({
   active: boolean;
   recent: RecentBook[];
 }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
+  const [owner, setOwner] = useState("");
   const [books, setBooks] = useState<Subscription[]>([]);
   const [updates, setUpdates] = useState(new Set<string>());
   useEffect(() => {
@@ -64,34 +70,38 @@ export default function Subscriptions({
     try {
       const response = await account.subscriptions(site, page, refresh);
       if (response === "guest" || response === "expired") {
+        setOwner("");
         setGuest(true);
         setBooks([]);
         setNext(0);
         setMessage(
           response === "guest"
-            ? "登录当前站点后查看网站订阅"
-            : "登录已过期，请重新登录",
+            ? translate("登录当前站点后查看网站订阅")
+            : translate("登录已过期，请重新登录"),
         );
         return;
       }
       const result = JSON.parse(response) as {
+        shelfId: string;
         books: Subscription[];
         next: number;
       };
+      setOwner(result.shelfId);
+      setGuest(false);
       rememberUpdates(result.books);
       setBooks((previous) =>
         Array.from(
           new Map(
-            [...(page === 1 ? [] : previous), ...result.books].map((book) => [
-              book.path,
-              book,
-            ]),
+            [
+              ...(page === 1 || owner !== result.shelfId ? [] : previous),
+              ...result.books,
+            ].map((book) => [book.path, book]),
           ).values(),
         ),
       );
       setNext(result.next);
     } catch {
-      setMessage("暂时无法读取网站订阅");
+      setMessage(translate("暂时无法读取网站订阅"));
       setNext(page);
     } finally {
       loading.current = false;
@@ -104,6 +114,69 @@ export default function Subscriptions({
       void load(1);
     }
   }, [active]);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  async function unsubscribe(
+    paths: string[],
+    shouldStop: (completed: number) => boolean,
+  ) {
+    const removed: string[] = [];
+    if (loading.current) return removed;
+    loading.current = true;
+    try {
+      for (const path of paths) {
+        if (removed.length)
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+        if (
+          !mounted.current ||
+          shouldStop(removed.length) ||
+          (await account.removeFromShelf(site, owner, path.split("/")[2])) !==
+            "available"
+        )
+          break;
+        removed.push(path);
+        if (shouldStop(removed.length)) break;
+      }
+    } catch {
+      // Stop after the first unconfirmed website change.
+    } finally {
+      loading.current = false;
+      if (mounted.current && removed.length) {
+        const deleted = new Set(removed);
+        setBooks((current) =>
+          current.filter((item) => !deleted.has(item.path)),
+        );
+        if (next) void load(1, true);
+      }
+    }
+    return removed;
+  }
+  function more() {
+    if (active && next && !busy && !message && !guest) void load(next);
+  }
+  const tools = useShelfTools(
+    owner,
+    sorted(books, sort.order, (item) => ({
+      title: item.title,
+      updated: item.updated,
+      added: item.addedAt,
+      read: history.get(item.path)?.time,
+    })),
+    (item) => item,
+    unsubscribe,
+    more,
+  );
+  useEffect(() => {
+    if (!active || !next || busy || message || !tools.missing || tools.busy)
+      return;
+    const timer = setTimeout(more, 2000);
+    return () => clearTimeout(timer);
+  }, [active, next, busy, message, tools.missing, tools.busy]);
   return (
     <>
       <View
@@ -115,10 +188,11 @@ export default function Subscriptions({
           marginVertical: 6,
         }}
       >
+        {tools.controls}
         {!guest && sort.menu}
         {!guest && (
           <Button icon="refresh" disabled={busy} onPress={() => load(1, true)}>
-            刷新
+            {translate("刷新")}
           </Button>
         )}
       </View>
@@ -130,38 +204,39 @@ export default function Subscriptions({
             style={{ color: colors.onSurfaceVariant, marginBottom: 6 }}
           >
             {sort.order === "added"
-              ? "按本机订阅时间排序，未知时间排在最后。"
+              ? translate("按本机订阅时间排序，未知时间排在最后。")
               : ""}
-            {!!next && "已加载 " + books.length + " 部，下滑加载后一起排序。"}
+            {!!next &&
+              translate("已加载 ") +
+                books.length +
+                translate(" 部，下滑加载后一起排序。")}
           </Text>
         )}
       <FlatList
-        key={columns + sort.order}
+        key={JSON.stringify([columns, sort.order, tools.filter])}
         numColumns={columns}
-        data={sorted(books, sort.order, (item) => ({
-          title: item.title,
-          updated: item.updated,
-          added: item.addedAt,
-          read: history.get(item.path)?.time,
-        }))}
+        data={tools.items}
         keyExtractor={(book) => book.path}
         onEndReachedThreshold={0.55}
-        onEndReached={() => {
-          if (active && next && !busy && !message && !guest) void load(next);
-        }}
+        onEndReached={more}
         renderItem={({ item }) => (
           <ShelfBook
             book={item}
+            pinned={tools.pins.has(item.path)}
+            onManage={tools.open ? () => tools.open?.(item.path) : undefined}
             updateLine={
               (updates.has(item.path)
-                ? "已更新"
+                ? translate("已更新")
                 : item.chapter
-                  ? "更新至"
-                  : "暂无更新信息") + (item.chapter ? " · " + item.chapter : "")
+                  ? translate("更新至")
+                  : translate("暂无更新信息")) +
+              (item.chapter ? " · " + item.chapter : "")
             }
             highlighted={updates.has(item.path)}
             progress={history.get(item.path)}
-            subtitle={history.has(item.path) ? undefined : "尚未阅读"}
+            subtitle={
+              history.has(item.path) ? undefined : translate("尚未阅读")
+            }
             columns={columns}
             select={select}
             origin={"https://" + site + ".manhuagui.com"}
@@ -189,17 +264,21 @@ export default function Subscriptions({
                 {!!message && <Text>{message}</Text>}
                 {guest ? (
                   <Button mode="contained-tonal" onPress={profile}>
-                    前往我的
+                    {translate("前往我的")}
                   </Button>
                 ) : message ? (
                   <Button mode="outlined" onPress={() => load(next, true)}>
-                    重新加载
+                    {translate("重新加载")}
                   </Button>
                 ) : next ? null : (
                   <Text>
-                    {books.length
-                      ? "已加载全部 " + books.length + " 部"
-                      : "当前站点暂无订阅"}
+                    {tools.items.length
+                      ? translate("已加载全部 ") +
+                        tools.items.length +
+                        translate(" 部")
+                      : tools.filter !== null
+                        ? translate("本组暂无漫画")
+                        : translate("当前站点暂无订阅")}
                   </Text>
                 )}
               </>

@@ -8,6 +8,7 @@ test("the queue deduplicates, pauses on failure, resumes from the last page and 
   const calls = [];
   let failure = true;
   const status = [];
+  const alerts = [];
   let allowed = false;
   const fake = {
     expo: "export function requireNativeModule(){return globalThis.disk}",
@@ -19,6 +20,9 @@ test("the queue deduplicates, pauses on failure, resumes from the last page and 
   };
   globalThis.historyList = saved;
   globalThis.disk = {
+    async downloadResult(success, key, body) {
+      alerts.push([success, key, body]);
+    },
     async downloadStatus(text) {
       status.push(text);
     },
@@ -67,8 +71,8 @@ test("the queue deduplicates, pauses on failure, resumes from the last page and 
   const entry = {
     site: "www",
     key: "www/23/71",
-    book: { path: "/comic/23/" },
-    chapter: { path: "/comic/23/71.html" },
+    book: { path: "/comic/23/", title: "Book" },
+    chapter: { path: "/comic/23/71.html", title: "Chapter" },
     count: 0,
     total: 0,
     bytes: 0,
@@ -119,4 +123,8 @@ test("the queue deduplicates, pauses on failure, resumes from the last page and 
   });
   assert.deepEqual(removed, [entry.key, other.key]);
   assert.equal(status.at(-1), "");
+  assert.deepEqual(alerts, [
+    [false, entry.key, "Book · Chapter"],
+    [true, entry.key, "Book · Chapter"],
+  ]);
 });

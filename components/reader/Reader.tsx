@@ -1,3 +1,4 @@
+import { useTranslation } from "../../utils/language";
 import { localPages, type DownloadTask } from "../../utils/downloads";
 import ScreenTransition from "../ScreenTransition";
 import SubscriptionButton, {
@@ -56,7 +57,6 @@ const Surface = requireNativeView<
   }
 >("ChapterSurface");
 const toast = (text: string) => ToastAndroid.show(text, ToastAndroid.SHORT);
-const localFailure = () => toast("无法保存本地记录");
 const bar = {
   backgroundColor: "#10241FF2",
   paddingHorizontal: 10,
@@ -119,6 +119,9 @@ export default function Reader({
   close: () => void;
   navigate: (chapter: Chapter, page?: number) => void;
 }) {
+  const translate = useTranslation();
+
+  const localFailure = () => toast(translate("无法保存本地记录"));
   const keys = keysFor(book.path);
   const [preferences, setPreferences] = useState(defaults);
   const [position, setPosition] = useState(0);
@@ -209,7 +212,9 @@ export default function Reader({
               credentials: "omit",
             }).then(async (response) => {
               if (!response.ok)
-                throw Error("无法加载章节 · HTTP " + response.status);
+                throw Error(
+                  translate("无法加载章节 · HTTP ") + response.status,
+                );
               const html = await response.text();
               return withSiteRegion(origin, request.signal, (country) =>
                 chapterPages(html, chapter.path, confirmedFor, country),
@@ -242,10 +247,10 @@ export default function Reader({
         if (!disposed)
           setError(
             request.signal.aborted
-              ? "请求超时"
+              ? translate("请求超时")
               : reason instanceof SyntaxError
-                ? "章节格式无法识别"
-                : reason.message || "网络异常",
+                ? translate("章节格式无法识别")
+                : translate(reason.message ?? "") || translate("网络异常"),
           );
       })
       .finally(() => clearTimeout(timeout));
@@ -269,7 +274,11 @@ export default function Reader({
   function changeChapter(direction: number, automatic = false) {
     const target = sequence[index + direction];
     if (!target) {
-      toast(direction > 0 ? "已经是本组最后一章" : "已经是本组第一章");
+      toast(
+        direction > 0
+          ? translate("已经是本组最后一章")
+          : translate("已经是本组第一章"),
+      );
       setMenu(true);
       return;
     }
@@ -328,14 +337,14 @@ export default function Reader({
                   mode="contained"
                   onPress={() => setAttempt(attempt + 1)}
                 >
-                  重新加载
+                  {translate("重新加载")}
                 </Button>
               </>
             ) : (
               <ActivityIndicator color={mint} />
             )}
             <Button textColor={mint} onPress={close}>
-              返回目录
+              {translate("返回目录")}
             </Button>
           </View>
         )}
@@ -368,7 +377,7 @@ export default function Reader({
               <IconButton
                 icon="arrow-left"
                 size={30}
-                accessibilityLabel="返回目录"
+                accessibilityLabel={translate("返回目录")}
                 iconColor="white"
                 onPress={close}
               />
@@ -382,7 +391,7 @@ export default function Reader({
               {subscription ? (
                 <SubscriptionButton subscription={subscription} reader />
               ) : (
-                <Text style={{ color: mint }}>离线</Text>
+                <Text style={{ color: mint }}>{translate("离线")}</Text>
               )}
             </View>
             <View
@@ -401,18 +410,18 @@ export default function Reader({
             >
               <View style={row}>
                 <Button textColor={mint} onPress={() => changeChapter(-1)}>
-                  上一章
+                  {translate("上一章")}
                 </Button>
                 <Text style={{ color: "white" }} onPress={() => setMenu(false)}>
                   {preview === undefined ? label : preview + 1 + " / " + total}
                 </Text>
                 <Button textColor={mint} onPress={() => changeChapter(1)}>
-                  下一章
+                  {translate("下一章")}
                 </Button>
               </View>
               <Slider
                 style={{ height: 40 }}
-                accessibilityLabel="跳转页码"
+                accessibilityLabel={translate("跳转页码")}
                 minimumValue={0}
                 maximumValue={Math.max(0, total - 1)}
                 disabled={total === 1}
@@ -430,13 +439,13 @@ export default function Reader({
               />
               <View style={row}>
                 <Button textColor="white" onPress={() => send("back")}>
-                  上一页
+                  {translate("上一页")}
                 </Button>
                 <Button textColor={mint} onPress={() => setPanel("open")}>
-                  阅读设置
+                  {translate("阅读设置")}
                 </Button>
                 <Button textColor="white" onPress={() => send("forward")}>
-                  下一页
+                  {translate("下一页")}
                 </Button>
               </View>
             </View>
@@ -452,7 +461,7 @@ export default function Reader({
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="关闭阅读设置"
+                accessibilityLabel={translate("关闭阅读设置")}
                 style={StyleSheet.absoluteFill}
                 onPress={() => setPanel("closing")}
               />

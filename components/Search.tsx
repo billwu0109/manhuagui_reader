@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import { useTheme } from "react-native-paper";
 import React, { useEffect, useState } from "react";
 import { Keyboard, ScrollView, View, Alert } from "react-native";
@@ -21,6 +22,8 @@ import CatalogGrid from "./CatalogGrid";
 
 const historyKey = "search.history";
 export default function Search({ site, select, close }: ExploreProps) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
@@ -50,7 +53,7 @@ export default function Search({ site, select, close }: ExploreProps) {
   function save(values: string[]) {
     setHistory(values);
     AsyncStorage.setItem(historyKey, JSON.stringify(values)).catch(() =>
-      Alert.alert("无法保存搜索历史"),
+      Alert.alert(translate("无法保存搜索历史")),
     );
   }
   function submit(value: string) {
@@ -70,10 +73,10 @@ export default function Search({ site, select, close }: ExploreProps) {
       <Searchbar
         style={{ marginVertical: 10, backgroundColor: colors.surfaceVariant }}
         icon="arrow-left"
-        searchAccessibilityLabel="返回首页"
+        searchAccessibilityLabel={translate("返回首页")}
         onIconPress={close}
         autoFocus
-        placeholder="漫画名或作者"
+        placeholder={translate("漫画名或作者")}
         value={input}
         onChangeText={(text) => {
           setInput(text);
@@ -96,18 +99,24 @@ export default function Search({ site, select, close }: ExploreProps) {
             }}
           >
             <Text variant="titleMedium">
-              {input.trim() ? "匹配的历史记录" : "搜索历史"}
+              {input.trim()
+                ? translate("匹配的历史记录")
+                : translate("搜索历史")}
             </Text>
             {!!history.length && !input.trim() && (
               <Button
                 onPress={() =>
-                  Alert.alert("清空搜索历史？", "只会删除本机搜索词。", [
-                    { text: "取消" },
-                    { text: "清空", onPress: () => save([]) },
-                  ])
+                  Alert.alert(
+                    translate("清空搜索历史？"),
+                    translate("只会删除本机搜索词。"),
+                    [
+                      { text: translate("取消") },
+                      { text: translate("清空"), onPress: () => save([]) },
+                    ],
+                  )
                 }
               >
-                清空
+                {translate("清空")}
               </Button>
             )}
           </View>
@@ -137,12 +146,14 @@ export default function Search({ site, select, close }: ExploreProps) {
             <ActivityIndicator style={{ margin: 28 }} />
           ) : !history.length ? (
             <Text style={{ color: colors.onSurfaceVariant, padding: 6 }}>
-              输入漫画名或作者，支持简繁体。搜索历史仅保存在本机。
+              {translate(
+                "输入漫画名或作者，支持简繁体。搜索历史仅保存在本机。",
+              )}
             </Text>
           ) : null}
         </ScrollView>
       ) : !path ? (
-        <Text>请移除斜杠后重试</Text>
+        <Text>{translate("请移除斜杠后重试")}</Text>
       ) : (
         <>
           {keyword !== query && (
@@ -150,7 +161,8 @@ export default function Search({ site, select, close }: ExploreProps) {
               numberOfLines={1}
               style={{ paddingLeft: 6, color: colors.onSurfaceVariant }}
             >
-              搜索「{keyword}」
+              {translate("搜索「")}
+              {keyword}」
             </Text>
           )}
           <SortOrder order={order} select={setOrder} />

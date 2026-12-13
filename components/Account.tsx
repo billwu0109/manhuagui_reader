@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import { useTheme } from "react-native-paper";
 import React, { useState, useEffect, useRef } from "react";
 import { requireNativeModule } from "expo";
@@ -39,18 +40,10 @@ const account = requireNativeModule<{
   logout(site: Site): Promise<Status>;
 }>("ManhuaguiAccount");
 
-const messages = {
-  expired: "登录已过期，请重新登录。",
-  rejected: "网站未接受登录，请检查账号和密码。请勿频繁尝试。",
-  verification: "网站要求额外验证，请先在网站检查账号状态。",
-  unknown: "暂时无法确认登录状态。请检查网络，稍后重试。",
-  temporary: "已登录，但无法保存登录状态。关闭应用后可能需要重新登录。",
-  active: "",
-  guest: "",
-};
-
 type Member = { username: string; avatar: string };
 function Identity({ member }: { member: Member }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
   const [broken, setBroken] = useState(false);
   return (
@@ -70,7 +63,7 @@ function Identity({ member }: { member: Member }) {
         <Avatar.Icon size={72} icon="account" />
       )}
       <Text variant="titleLarge" style={{ fontWeight: "700" }}>
-        {member.username || "已登录"}
+        {member.username || translate("已登录")}
       </Text>
     </View>
   );
@@ -78,13 +71,27 @@ function Identity({ member }: { member: Member }) {
 export default function Account({
   site,
   afterLogin,
-  actionLabel = "登录后订阅",
+  actionLabel,
 }: {
   site: Site;
   actionLabel?: string;
   afterLogin?: () => void;
 }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
+  const messages = {
+    expired: translate("登录已过期，请重新登录。"),
+    rejected: translate("网站未接受登录，请检查账号和密码。请勿频繁尝试。"),
+    verification: translate("网站要求额外验证，请先在网站检查账号状态。"),
+    unknown: translate("暂时无法确认登录状态。请检查网络，稍后重试。"),
+    temporary: translate(
+      "已登录，但无法保存登录状态。关闭应用后可能需要重新登录。",
+    ),
+    active: "",
+    guest: "",
+  };
+
   const [member, setMember] = useState<Member>();
   useEffect(() => {
     if (!afterLogin) void run("status");
@@ -121,7 +128,7 @@ export default function Account({
       ) {
         clearForm();
         setOpen(false);
-        ToastAndroid.show("登录成功", ToastAndroid.SHORT);
+        ToastAndroid.show(translate("登录成功"), ToastAndroid.SHORT);
         if (afterLogin) {
           afterLogin();
           return;
@@ -163,7 +170,9 @@ export default function Account({
             <>
               <Avatar.Icon size={72} icon="account-outline" />
               <Text variant="titleMedium">
-                {status === "unknown" ? "账号状态待确认" : "未登录"}
+                {status === "unknown"
+                  ? translate("账号状态待确认")
+                  : translate("未登录")}
               </Text>
             </>
           )}
@@ -178,7 +187,9 @@ export default function Account({
           void run("status");
         }}
       >
-        {afterLogin ? actionLabel : "漫画柜账号"}
+        {afterLogin
+          ? (actionLabel ?? translate("登录后订阅"))
+          : translate("漫画柜账号")}
       </Button>
       {open && (
         <Modal transparent animationType="fade" onRequestClose={close}>
@@ -203,7 +214,7 @@ export default function Account({
               }}
             >
               <Text variant="headlineSmall">
-                {signedIn ? "我的账号" : "登录漫画柜"}
+                {signedIn ? translate("我的账号") : translate("登录漫画柜")}
               </Text>
               <Text style={{ color: colors.primary }}>
                 https://{site}.manhuagui.com
@@ -227,18 +238,20 @@ export default function Account({
                     <>
                       {status === "unknown" && (
                         <Button mode="contained" onPress={() => run("status")}>
-                          重新检查
+                          {translate("重新检查")}
                         </Button>
                       )}
                       <Button mode="outlined" onPress={() => run("logout")}>
-                        {signedIn ? "退出此站登录" : "清除此站登录状态"}
+                        {signedIn
+                          ? translate("退出此站登录")
+                          : translate("清除此站登录状态")}
                       </Button>
                     </>
                   ) : (
                     <>
                       <TextInput
                         mode="outlined"
-                        label="用户名或邮箱"
+                        label={translate("用户名或邮箱")}
                         autoCapitalize="none"
                         autoCorrect={false}
                         autoComplete="username"
@@ -247,7 +260,7 @@ export default function Account({
                       />
                       <TextInput
                         mode="outlined"
-                        label="密码"
+                        label={translate("密码")}
                         secureTextEntry
                         autoCapitalize="none"
                         autoCorrect={false}
@@ -256,7 +269,7 @@ export default function Account({
                         onChangeText={setPassword}
                       />
                       <Checkbox.Item
-                        label="记住登录"
+                        label={translate("记住登录")}
                         position="leading"
                         style={{ paddingHorizontal: 0 }}
                         labelStyle={{ textAlign: "left" }}
@@ -264,18 +277,22 @@ export default function Account({
                         onPress={() => setRemember(!remember)}
                       />
                       <Text variant="bodySmall">
-                        设备直接连接当前站点。应用不保存密码。勾选后会在本机加密保存登录会话。
+                        {translate(
+                          "设备直接连接当前站点。应用不保存密码。勾选后会在本机加密保存登录会话。",
+                        )}
                       </Text>
                       <Button
                         mode="contained"
                         disabled={!username.trim() || !password}
                         onPress={() => run("login")}
                       >
-                        登录
+                        {translate("登录")}
                       </Button>
                     </>
                   )}
-                  <Button onPress={close}>{signedIn ? "完成" : "取消"}</Button>
+                  <Button onPress={close}>
+                    {signedIn ? translate("完成") : translate("取消")}
+                  </Button>
                 </>
               )}
             </View>

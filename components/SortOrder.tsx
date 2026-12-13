@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import { useTheme } from "react-native-paper";
 import { View, Keyboard } from "react-native";
 import { Chip } from "react-native-paper";
@@ -9,6 +10,8 @@ export function SortOrder({
   order: Order;
   select: (order: Order) => void;
 }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
   return (
     <View
@@ -21,7 +24,7 @@ export function SortOrder({
     >
       {orderNames.map((name) => (
         <Chip
-          key={name}
+          key={translate(name)}
           compact
           selected={name === order}
           showSelectedCheck={false}
@@ -35,7 +38,7 @@ export function SortOrder({
             select(name);
           }}
         >
-          {name}
+          {translate(name)}
         </Chip>
       ))}
     </View>

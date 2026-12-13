@@ -14,9 +14,9 @@ Transfer the trusted local preview `manhuagui.apk` to an ARM64 Android device an
 
 ## 使用 / Getting started
 
-首次启动时阅读并确认声明。在底栏点「我的」→「设置」，在「站点选择」中选中 https://www.manhuagui.com 或 https://tw.manhuagui.com 并保存。点封面后，选择网站分组及每 30 个章节的区间。点章节进入阅读器，长按章节名查看完整标题。
+首次启动时阅读并确认声明，再选择 https://www.manhuagui.com 或 https://tw.manhuagui.com 。登录和开启通知都可以跳过。以后可在「我的」→「设置」中切换站点。点封面后，选择网站分组及每 30 个章节的区间。点章节进入阅读器，长按章节名查看完整标题。
 
-Review the notice on first launch. Select My (我的) in the bottom bar and choose a site in Settings (设置). Tap a cover, choose a group and range of 30, then tap a chapter to read. Hold a chapter title to see it in full.
+Review and accept the notice on first launch, then choose a site. You can skip sign-in and notification permission. Change sites later under My → Settings. Tap a cover, choose a group and range of 30, then tap a chapter to read. Hold a chapter title to see it in full.
 
 「首页」浏览漫画，「书架」默认按最近阅读时间显示本机进度。点书架里的漫画，再点「继续阅读」回到上次的页码。只有进入阅读器时底栏才会隐藏。
 
@@ -26,9 +26,13 @@ Use Home (首页) to browse. Library (书架) lists recently read titles on this
 
 Tap Continue reading on Home to resume at the last page. Review any content warning first. On category results, use the top-right layout button to switch between a list and a grid without changing filters.
 
-在「书架」的「最近阅读」中，长按作品可删除单条记录，点排序旁的清扫图标可清空历史。确认后会删除对应的页码和已读标记，保留下载、订阅和全局阅读设置。
+在「我的订阅」和「最近阅读」点文件夹按钮筛选、新建、重命名或删除分组。长按作品可多选、置顶、取消置顶或移动分组。分组和置顶仅保存在本机，订阅按站点和账号区分。删除分组会把漫画移回「未分组」。
 
-In Library → Recent reading, hold a title to remove its history or tap the sweep icon next to sorting to clear all history. Confirming removes page positions and read markers while keeping downloads, subscriptions and global reader settings.
+批量取消订阅会同步到网站。「最近阅读」中可删除所选记录，或点清扫图标清空全部记录。删除记录会移除页码和已读标记，保留下载、订阅和阅读设置。
+
+In Subscriptions or Recent reading, tap the folder to filter, create, rename or delete groups. Hold a title to select several books, pin, unpin or move them. Groups and pins stay on this device, separated by site and account for subscriptions. Deleting a group returns its books to Ungrouped.
+
+Batch unsubscribing changes your website subscriptions. In Recent reading, delete selected records or tap the sweep icon to clear all history. This removes page positions and read markers while keeping downloads, subscriptions and reader settings.
 
 「我的订阅」在最新章节变化时显示「已更新」，下一行显示上次阅读的章节和页码。首次加载会记录最新章节，若更新日期晚于本机上次阅读日期，也会提示更新。打开最新章节开始阅读后标记消失。单行本与单话不会合并计数。
 
@@ -66,15 +70,15 @@ Switching bottom tabs preserves draft filters, applied choices, sort order and s
 
 ## 章节与分享 / Chapters and sharing
 
-在详情页点「正序」或「倒序」切换章节排列。点放大镜搜索章节号或标题，可跨分组查找。章节下方显示上次读到的页码，停在末页时标为「已读」。点「分享」可通过系统菜单分享网站链接。
+在详情页点「正序」或「倒序」切换章节排列。章节下方显示上次读到的页码，停在末页时标为「已读」。点「分享」可通过系统菜单分享网站链接。
 
-Tap the chapter order button to reverse the list. Use the magnifier to find a number or title across groups. Each visited chapter shows your last page or a read label when you stopped on the final page. Tap Share (分享) to open the system share sheet with the official link.
+Tap the chapter order button to reverse the list. Each visited chapter shows your last page or a read label when you stopped on the final page. Tap Share (分享) to open the system share sheet with the official link.
 
 ## 外观 / Appearance
 
-在「我的」→「设置」→「外观」选择跟随设备、浅色或深色。修改即时保存。阅读器背景等设置对所有漫画生效，在线和离线阅读共用。
+在「我的」→「设置」→「外观」选择跟随设备、浅色或深色。阅读器背景等设置对所有漫画生效，在线和离线阅读共用。
 
-In My → Settings → Appearance, follow the device or choose light or dark mode. Changes are saved immediately. Reader preferences, including the background, apply to all titles online and offline.
+In My → Settings → Appearance, follow the device or choose light or dark mode. Reader preferences, including the background, apply to all titles online and offline.
 
 ## 作者与评分 / Authors and ratings
 
@@ -106,9 +110,9 @@ Check offline storage and temporary page cache usage here. Adjust the cache limi
 
 Tap Download (下载) in details, select one or more chapters and confirm. Open My (我的) → Downloads (下载管理) to pause, resume, retry or remove tasks. The current page request may finish after pausing or cancelling. Downloads can continue while using another app. Allow notifications to see progress. Resume unfinished tasks manually after a restart. If a transfer fails, check connectivity and storage before resuming the queue.
 
-选章时可跨分组勾选，右下角图标区分已选、任务中和已下载。进入「下载管理」后点封面查看该书的章节，点「在线详情」进入下载来源站的作品页，断网时点「离线阅读」。已下载的章节在详情页标有 ↓，点「在线」可以切换到离线模式。离线文件保存在应用私有空间，删除文件会保留阅读进度。卸载应用会移除本机数据。
+选章时可跨分组勾选，右下角图标区分已选、任务中和已下载。进入「下载管理」后点封面查看该书的章节，点「在线详情」进入下载来源站的作品页，断网时点「离线阅读」。已下载的章节在详情页标有 ↓，阅读时优先打开已下载的章节，其余章节在线加载。离线文件保存在应用私有空间，删除文件会保留阅读进度。卸载应用会移除本机数据。
 
-Select across groups and check each tile’s corner for its status. In Downloads, tap a cover for saved chapters. Open the original title with Online details (在线详情) or read a saved chapter offline. A ↓ marks saved chapters in details. Tap Online (在线) to switch to offline reading. Removing private offline files preserves progress. Uninstalling removes local app data.
+Select across groups and check each tile’s corner for its status. In Downloads, tap a cover for saved chapters. Open the original title with Online details (在线详情) or read a saved chapter offline. A ↓ marks saved chapters in details. The reader prefers completed downloads and loads other chapters online. Removing private offline files preserves progress. Uninstalling removes local app data.
 
 ## 返回手势 / Back gestures
 
@@ -144,3 +148,17 @@ Tap the edges or swipe to turn pages. Tap the middle to show or hide the control
 Use Subscribe (订阅) in the top-right reader menu to follow the title. Tap Subscribed (已订阅) and confirm to unsubscribe. This shares the subscription state with the details page. Resume from the book details. Progress and reading settings stay on this device. Turn past the last page to continue within the same group. Tap failed pages to retry. Cached content can be evicted and reopening a chapter requires a connection.
 
 [开发与构建 / Developer guide](documentations/build.md) · [设计说明 / Design notes](documentations/native_feasibility.md)
+
+## 语言与通知 / Language and notifications
+
+首次使用默认简体中文，系统使用台湾、香港或澳门繁体中文时自动切换为繁体。在「我的」→「设置」选择简体中文或繁體中文。界面语言不会切换网站，也不会改写漫画、书名或评论。
+
+The initial language is Simplified Chinese unless your system uses Traditional Chinese, including Taiwan, Hong Kong and Macao. In My → Settings, choose Simplified or Traditional Chinese. This changes the interface independently of the site and leaves comics, titles and comments unchanged.
+
+在「设置」→「实验室」开关新章节通知、选择订阅检查间隔，或点「立即检查」。自动检查默认关闭，需要登录当前站点并勾选「记住登录」。首次成功检查只记录已有章节，以后发现最新章节变化时才提醒。Android 可能因网络或省电策略推迟检查。
+
+In Settings → Labs, toggle new chapter alerts, choose a subscription check interval or check now. Automatic checks are off by default. Sign in to the current site with Remember me enabled. The first successful check records existing chapters silently. Later checks notify you when the latest chapter changes. Android may defer checks to save power or wait for connectivity.
+
+在「设置」→「通知」分别控制下载完成和下载失败提醒。请允许 Android 系统通知。下载提醒按章节显示，关闭它们不影响下载。
+
+Settings → Notifications provides separate switches for completed downloads and failed downloads. Allow Android notifications to receive them. Download alerts are per chapter and can be disabled without interrupting transfers.

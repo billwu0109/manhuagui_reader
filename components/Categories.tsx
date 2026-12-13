@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import { useTheme } from "react-native-paper";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useEffect, useState } from "react";
@@ -27,6 +28,8 @@ export default function Categories({
   apply: () => void;
   edit: () => void;
 }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
   const [list, setList] = useState<boolean>();
   const layoutKey = "preferences.categoryLayout";
@@ -64,16 +67,18 @@ export default function Categories({
         <IconButton
           icon="arrow-left"
           size={30}
-          accessibilityLabel="返回"
+          accessibilityLabel={translate("返回")}
           onPress={close}
         />
         <Text variant="titleLarge" style={{ flex: 1, fontWeight: "700" }}>
-          分类
+          {translate("分类")}
         </Text>
         {!editing && (
           <IconButton
             icon={list ? "view-grid-outline" : "format-list-bulleted"}
-            accessibilityLabel={list ? "切换为网格" : "切换为列表"}
+            accessibilityLabel={
+              list ? translate("切换为网格") : translate("切换为列表")
+            }
             disabled={list === undefined}
             onPress={() => {
               setList(!list);
@@ -84,7 +89,7 @@ export default function Categories({
           />
         )}
         {editing ? (
-          <Button onPress={() => setDraft([])}>重置</Button>
+          <Button onPress={() => setDraft([])}>{translate("重置")}</Button>
         ) : (
           <Button
             icon="tune"
@@ -93,7 +98,7 @@ export default function Categories({
               edit();
             }}
           >
-            筛选
+            {translate("筛选")}
           </Button>
         )}
       </View>
@@ -113,36 +118,37 @@ export default function Categories({
                 <View
                   style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}
                 >
-                  {[{ label: "全部", value: "" }, ...group.options].map(
-                    (item) => {
-                      const selected = (draft[index] ?? "") === item.value;
-                      return (
-                        <Chip
-                          key={item.value}
-                          compact
-                          selected={selected}
-                          showSelectedCheck={false}
-                          style={{
-                            backgroundColor: selected
-                              ? colors.primaryContainer
-                              : colors.surfaceVariant,
-                            borderRadius: 18,
-                          }}
-                          onPress={() =>
-                            setDraft((previous) =>
-                              groups.map((_, position) =>
-                                index === position
-                                  ? item.value
-                                  : (previous[position] ?? ""),
-                              ),
-                            )
-                          }
-                        >
-                          {item.label}
-                        </Chip>
-                      );
-                    },
-                  )}
+                  {[
+                    { label: translate("全部"), value: "" },
+                    ...group.options,
+                  ].map((item) => {
+                    const selected = (draft[index] ?? "") === item.value;
+                    return (
+                      <Chip
+                        key={item.value}
+                        compact
+                        selected={selected}
+                        showSelectedCheck={false}
+                        style={{
+                          backgroundColor: selected
+                            ? colors.primaryContainer
+                            : colors.surfaceVariant,
+                          borderRadius: 18,
+                        }}
+                        onPress={() =>
+                          setDraft((previous) =>
+                            groups.map((_, position) =>
+                              index === position
+                                ? item.value
+                                : (previous[position] ?? ""),
+                            ),
+                          )
+                        }
+                      >
+                        {item.label}
+                      </Chip>
+                    );
+                  })}
                 </View>
               </View>
             ))}
@@ -155,14 +161,14 @@ export default function Categories({
               apply();
             }}
           >
-            查看作品
+            {translate("查看作品")}
           </Button>
         </>
       )}
       {applied && (
         <View style={{ flex: 1, display: editing ? "none" : "flex" }}>
           <Text style={{ color: colors.primary, marginHorizontal: 4 }}>
-            {summary || "全部漫画"}
+            {summary || translate("全部漫画")}
           </Text>
           <SortOrder order={order} select={setOrder} />
           <CatalogGrid

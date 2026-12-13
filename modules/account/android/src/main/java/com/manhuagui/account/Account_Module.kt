@@ -8,9 +8,13 @@ class Account_Module : Module() {
   private val sessions = mutableMapOf<String, Site_Session>()
   private val remembered = mutableSetOf<String>()
 
-  private fun additions(site: String) =
+  private fun shelfId(site: String) =
     sessions[site]?.profile?.username?.let { name ->
-      val account = java.util.UUID.nameUUIDFromBytes("$site/$name".toByteArray())
+      java.util.UUID.nameUUIDFromBytes("$site/$name".toByteArray()).toString()
+    }
+
+  private fun additions(site: String) =
+    shelfId(site)?.let { account ->
       appContext.reactContext?.getSharedPreferences(
         "shelf.$account",
         android.content.Context.MODE_PRIVATE,
@@ -19,6 +23,23 @@ class Account_Module : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("ManhuaguiAccount")
+    AsyncFunction("alerts") { site: String, changes: String ->
+      Reader_Alerts.configure(requireNotNull(appContext.reactContext), site, changes)
+    }
+    AsyncFunction("checkUpdates") { site: String, promise: expo.modules.kotlin.Promise ->
+      val context = requireNotNull(appContext.reactContext).applicationContext
+      require(site == "www" || site == "tw")
+      Subscription_Job.checkNow(context, site) { result -> promise.resolve(result) }
+      Unit
+    }
+    AsyncFunction("downloadResult") { success: Boolean, key: String, body: String ->
+      Reader_Alerts.notify(
+        requireNotNull(appContext.reactContext),
+        if (success) "complete" else "failed",
+        key,
+        body,
+      )
+    }
     AsyncFunction("profile") { site: String ->
       operate(site) { storage ->
         val status = readShelf(site, storage, 1, false, true).status
@@ -64,6 +85,16 @@ class Account_Module : Module() {
         status
       }
     }
+    AsyncFunction("removeFromShelf") { site: String, owner: String, id: String ->
+      operate(site) { storage ->
+        val session = sessions[site] ?: return@operate "guest"
+        if (owner.isBlank() || shelfId(site) != owner) return@operate "unknown"
+        val status = session.subscription(id, false)
+        if (status == "expired") forget(site, storage)
+        if (status == "available") additions(site)?.edit()?.remove("/comic/$id/")?.apply()
+        status
+      }
+    }
     AsyncFunction("subscriptions") { site: String, page: Int, refresh: Boolean ->
       operate(site) { storage ->
         val result = readShelf(site, storage, page, refresh)
@@ -74,7 +105,11 @@ class Account_Module : Module() {
             result.books.map { book ->
               book + ("addedAt" to (dates?.getLong(book.getValue("path"), 0L) ?: 0L))
             }
-          JSONObject().put("books", org.json.JSONArray(books)).put("next", result.next).toString()
+          JSONObject()
+            .put("shelfId", shelfId(site).orEmpty())
+            .put("books", org.json.JSONArray(books))
+            .put("next", result.next)
+            .toString()
         }
       }
     }
@@ -98,6 +133,10 @@ class Account_Module : Module() {
           if (data.isEmpty() || runCatching { storage.save(data) }.isFailure)
             return@operate "temporary"
           remembered.add(site)
+          appContext.reactContext?.let { context ->
+            if (Reader_Alerts.preferences(context).getString("site", "www") == site)
+              runCatching { Reader_Alerts.schedule(context, true) }
+          }
         }
         "active"
       }

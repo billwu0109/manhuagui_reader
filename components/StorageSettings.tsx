@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import React, { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 import { Button, Chip, List, Switch, Text, useTheme } from "react-native-paper";
@@ -14,6 +15,8 @@ const reader = requireNativeModule<{
 }>("ChapterSurface");
 const megabytes = (bytes: number) => (bytes / 1048576).toFixed(1) + " MB";
 export default function StorageSettings() {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
   const tasks = useDownloads();
   const [info, setInfo] = useState<StorageInfo>();
@@ -43,7 +46,7 @@ export default function StorageSettings() {
   return (
     <>
       <Text variant="titleMedium" style={{ color: colors.primary }}>
-        下载与缓存 · 即时保存
+        {translate("下载与缓存")}
       </Text>
       <View
         style={{
@@ -55,8 +58,8 @@ export default function StorageSettings() {
       >
         <List.Item
           style={{ paddingRight: 0, paddingVertical: 0 }}
-          title="仅 Wi-Fi 下载"
-          description="断开时等待，重新连接后继续"
+          title={translate("仅 Wi-Fi 下载")}
+          description={translate("断开时等待，重新连接后继续")}
           descriptionNumberOfLines={3}
           onPress={toggle}
           right={() => (
@@ -68,15 +71,17 @@ export default function StorageSettings() {
           )}
         />
         <Text>
-          离线文件 ·{" "}
+          {translate("离线文件 ·")}{" "}
           {megabytes(tasks.reduce((sum, task) => sum + task.bytes, 0))}
         </Text>
         {info && (
           <>
             <Text variant="titleMedium">
-              阅读图片缓存 · {megabytes(info.bytes)}
+              {translate("阅读图片缓存 ·")} {megabytes(info.bytes)}
             </Text>
-            <Text style={{ color: colors.onSurfaceVariant }}>缓存上限</Text>
+            <Text style={{ color: colors.onSurfaceVariant }}>
+              {translate("缓存上限")}
+            </Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {[64, 128, 256, 512].map((value) => (
                 <Chip
@@ -94,22 +99,27 @@ export default function StorageSettings() {
               disabled={busy || !info.bytes}
               onPress={() =>
                 Alert.alert(
-                  "清理阅读图片缓存？",
-                  "在线阅读时需要重新加载图片。离线下载和阅读记录会保留。",
+                  translate("清理阅读图片缓存？"),
+                  translate(
+                    "在线阅读时需要重新加载图片。离线下载和阅读记录会保留。",
+                  ),
                   [
-                    { text: "取消", style: "cancel" },
-                    { text: "清理", onPress: () => change(null, null, true) },
+                    { text: translate("取消"), style: "cancel" },
+                    {
+                      text: translate("清理"),
+                      onPress: () => change(null, null, true),
+                    },
                   ],
                 )
               }
             >
-              清理阅读缓存
+              {translate("清理阅读缓存")}
             </Button>
           </>
         )}
         {failed && (
           <Button onPress={() => change()}>
-            存储设置读取或保存失败，点此重试
+            {translate("存储设置读取或保存失败，点此重试")}
           </Button>
         )}
       </View>

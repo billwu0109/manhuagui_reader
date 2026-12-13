@@ -1,3 +1,5 @@
+import { useShelfTools } from "./ShelfTools";
+import { useTranslation } from "../utils/language";
 import { useUpdateDates } from "../utils/updateDates";
 import { sorted } from "../utils/bookSort";
 import { useBookSort } from "./BookSort";
@@ -43,6 +45,8 @@ export default function Library({
   visible: boolean;
   revision: number;
 }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
   const [grid, setGrid] = useState<boolean>();
   const width = useWindowDimensions().width;
@@ -70,21 +74,41 @@ export default function Library({
     visible && sort.order === "updated",
   );
   const [failed, setFailed] = useState(false);
-  function confirmRemoval(book?: Comic) {
+  const tools = useShelfTools(
+    "history",
+    sorted(books ?? [], sort.order, (item) => ({
+      title: item.book.title,
+      updated: dates.get(item.book.path) || item.book.updated,
+      added: item.addedAt ?? item.time,
+      read: item.time,
+    })),
+    (item) => item.book,
+    async (paths) => {
+      await removeHistory(paths);
+      refresh();
+      return paths;
+    },
+  );
+  function confirmRemoval() {
     Alert.alert(
-      book ? "删除《" + book.title + "》的阅读记录？" : "清空全部阅读历史？",
-      "将删除" +
-        (book ? "这部漫画" : "所有漫画") +
-        "的本机页码和已读标记，保留下载、订阅和阅读设置。",
+      translate("清空全部阅读历史？"),
+      translate("将删除") +
+        translate("所有漫画") +
+        translate("的本机页码和已读标记，保留下载、订阅和阅读设置。"),
       [
-        { text: "取消", style: "cancel" },
+        { text: translate("取消"), style: "cancel" },
         {
-          text: book ? "删除" : "清空",
+          text: translate("清空"),
           style: "destructive",
           onPress: () => {
-            removeHistory(book?.path)
-              .then(refresh)
-              .catch(() => Alert.alert("删除失败", "请稍后重试"));
+            removeHistory()
+              .then(() => {
+                tools.forget(books?.map((item) => item.book.path) ?? []);
+                refresh();
+              })
+              .catch(() =>
+                Alert.alert(translate("删除失败"), translate("请稍后重试")),
+              );
           },
         },
       ],
@@ -109,11 +133,13 @@ export default function Library({
         }}
       >
         <Text variant="headlineMedium" style={{ fontWeight: "700" }}>
-          书架
+          {translate("书架")}
         </Text>
         <IconButton
           icon={grid ? "format-list-bulleted" : "view-grid-outline"}
-          accessibilityLabel={grid ? "切换为列表" : "切换为网格"}
+          accessibilityLabel={
+            grid ? translate("切换为列表") : translate("切换为网格")
+          }
           onPress={toggle}
           disabled={grid === undefined}
           style={{ margin: 0 }}
@@ -130,8 +156,8 @@ export default function Library({
           });
         }}
         buttons={[
-          { value: "subscriptions", label: "我的订阅" },
-          { value: "recent", label: "最近阅读" },
+          { value: "subscriptions", label: translate("我的订阅") },
+          { value: "recent", label: translate("最近阅读") },
         ]}
       />
       <ScrollView
@@ -163,7 +189,7 @@ export default function Library({
           }
         >
           <Subscriptions
-            key={revision}
+            key={site + revision}
             recent={books ?? []}
             active={visible && tab === "subscriptions"}
             columns={columns}
@@ -187,26 +213,21 @@ export default function Library({
               flexWrap: "wrap",
             }}
           >
-            <Text
-              variant="titleSmall"
-              style={{ marginVertical: 16, color: colors.onSurfaceVariant }}
-            >
-              仅保存在本机
-            </Text>
+            {tools.controls}
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               {sort.menu}
               {!!books?.length && (
                 <IconButton
                   style={{ margin: 0 }}
                   icon="delete-sweep-outline"
-                  accessibilityLabel="清空阅读历史"
+                  accessibilityLabel={translate("清空阅读历史")}
                   onPress={() => confirmRemoval()}
                 />
               )}
             </View>
           </View>
           {failed ? (
-            <Button onPress={refresh}>读取失败，点此重试</Button>
+            <Button onPress={refresh}>{translate("读取失败，点此重试")}</Button>
           ) : !books ? (
             <ActivityIndicator />
           ) : !books.length ? (
@@ -224,24 +245,19 @@ export default function Library({
                 color={colors.primary}
                 size={52}
               />
-              <Text variant="titleMedium">还没有阅读记录</Text>
+              <Text variant="titleMedium">{translate("还没有阅读记录")}</Text>
               <Text style={{ color: colors.onSurfaceVariant }}>
-                读过的漫画会显示在这里
+                {translate("读过的漫画会显示在这里")}
               </Text>
               <Button mode="contained-tonal" onPress={home}>
-                去首页看看
+                {translate("去首页看看")}
               </Button>
             </View>
           ) : (
             <FlatList
-              key={columns + sort.order}
+              key={JSON.stringify([columns, sort.order, tools.filter])}
               numColumns={columns}
-              data={sorted(books, sort.order, (item) => ({
-                title: item.book.title,
-                updated: dates.get(item.book.path) || item.book.updated,
-                added: item.addedAt ?? item.time,
-                read: item.time,
-              }))}
+              data={tools.items}
               ListFooterComponent={
                 <Text
                   style={{
@@ -250,7 +266,9 @@ export default function Library({
                     marginBottom: 16,
                   }}
                 >
-                  长按作品可删除单条记录
+                  {tools.items.length
+                    ? translate("长按批量管理")
+                    : translate("本组暂无漫画")}
                 </Text>
               }
               keyExtractor={(item) => item.book.path}
@@ -258,7 +276,10 @@ export default function Library({
                 <ShelfBook
                   book={item.book}
                   progress={item}
-                  onRemove={() => confirmRemoval(item.book)}
+                  pinned={tools.pins.has(item.book.path)}
+                  onManage={
+                    tools.open ? () => tools.open?.(item.book.path) : undefined
+                  }
                   columns={columns}
                   origin={origin}
                   select={select}

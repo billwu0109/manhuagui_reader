@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import { useUpdateDates } from "../utils/updateDates";
 import { recentBooks } from "../utils/reading";
 import { sorted } from "../utils/bookSort";
@@ -20,34 +21,6 @@ import BackPreview from "./BackPreview";
 import ScreenTransition from "./ScreenTransition";
 import Reader from "./reader/Reader";
 
-const labels = {
-  running: "下载中",
-  queued: "排队中",
-  complete: "已下载",
-  failed: "失败",
-  paused: "已暂停",
-  deleting: "删除中",
-};
-function remove(items: DownloadTask[]) {
-  Alert.alert(
-    items.length === 1
-      ? "移除 " + items[0].chapter.title + "？"
-      : "移除整部漫画的 " + items.length + " 个任务？",
-    "本机离线文件会被删除，阅读记录和网站订阅会保留。",
-    [
-      { text: "保留" },
-      {
-        text: "移除",
-        style: "destructive",
-        onPress: () =>
-          control(
-            items.map((item) => item.key),
-            "deleting",
-          ),
-      },
-    ],
-  );
-}
 export default function Downloads({
   close,
   online,
@@ -57,6 +30,36 @@ export default function Downloads({
   online: (task: DownloadTask) => void;
   active: boolean;
 }) {
+  const translate = useTranslation();
+
+  const labels = {
+    running: translate("下载中"),
+    queued: translate("排队中"),
+    complete: translate("已下载"),
+    failed: translate("失败"),
+    paused: translate("已暂停"),
+    deleting: translate("删除中"),
+  };
+  function remove(items: DownloadTask[]) {
+    Alert.alert(
+      items.length === 1
+        ? translate("移除 ") + items[0].chapter.title + "？"
+        : translate("移除整部漫画的 ") + items.length + translate(" 个任务？"),
+      translate("本机离线文件会被删除，阅读记录和网站订阅会保留。"),
+      [
+        { text: translate("保留") },
+        {
+          text: translate("移除"),
+          style: "destructive",
+          onPress: () =>
+            control(
+              items.map((item) => item.key),
+              "deleting",
+            ),
+        },
+      ],
+    );
+  }
   const { colors } = useTheme();
   const tasks = useDownloads();
   const [opened, setOpened] = useState<string>();
@@ -129,8 +132,8 @@ export default function Downloads({
   }, [selected, close, active, opened]);
   function read(item: DownloadTask) {
     if (item.warning)
-      Alert.alert("18+ · 内容提醒", item.warning.message, [
-        { text: "返回" },
+      Alert.alert(translate("18+ · 内容提醒"), item.warning.message, [
+        { text: translate("返回") },
         { text: item.warning.action, onPress: () => select(item) },
       ]);
     else select(item);
@@ -161,20 +164,20 @@ export default function Downloads({
         <IconButton
           icon="arrow-left"
           size={30}
-          accessibilityLabel="返回"
+          accessibilityLabel={translate("返回")}
           onPress={back}
         />
         <Text variant="titleLarge" numberOfLines={1} style={{ flex: 1 }}>
-          {current?.[0].book.title ?? "下载管理"}
+          {current?.[0].book.title ?? translate("下载管理")}
         </Text>
         {current ? (
           <Button compact icon="web" onPress={() => online(current[0])}>
-            在线详情
+            {translate("在线详情")}
           </Button>
         ) : (
           <IconButton
             icon={grid ? "format-list-bulleted" : "view-grid-outline"}
-            accessibilityLabel="切换布局"
+            accessibilityLabel={translate("切换布局")}
             onPress={() => setGrid(!grid)}
           />
         )}
@@ -184,10 +187,10 @@ export default function Downloads({
           style={{ flex: 1, color: colors.onSurfaceVariant, marginVertical: 6 }}
         >
           {current
-            ? "点已下载的章节离线阅读"
+            ? translate("点已下载的章节离线阅读")
             : tasks.some((item) => item.waiting)
-              ? "等待 Wi-Fi 连接"
-              : "支持后台下载，重启后可继续任务。"}
+              ? translate("等待 Wi-Fi 连接")
+              : translate("支持后台下载，重启后可继续任务。")}
         </Text>
         {current ? chapterSort.menu : bookSort.menu}
       </View>
@@ -205,7 +208,7 @@ export default function Downloads({
               )
             }
           >
-            全部暂停
+            {translate("全部暂停")}
           </Button>
           <Button
             onPress={() =>
@@ -217,13 +220,13 @@ export default function Downloads({
               )
             }
           >
-            全部继续
+            {translate("全部继续")}
           </Button>
         </View>
       )}
       {current && (
         <Button textColor={colors.error} onPress={() => remove(current)}>
-          删除整部 ·{" "}
+          {translate("删除整部 ·")}{" "}
           {(current.reduce((sum, t) => sum + t.bytes, 0) / 1048576).toFixed(1)}{" "}
           MB
         </Button>
@@ -236,7 +239,7 @@ export default function Downloads({
           keyExtractor={(item) => item[0]}
           ListEmptyComponent={
             <Text style={{ padding: 24 }}>
-              暂无任务，在漫画详情页点「下载」选择章节。
+              {translate("暂无任务，在漫画详情页点「下载」选择章节。")}
             </Text>
           }
           renderItem={({ item: [key, data] }) => {
@@ -254,8 +257,10 @@ export default function Downloads({
                   completed +
                   "/" +
                   data.length +
-                  " 已下载" +
-                  (data.some((t) => t.state === "failed") ? " · 失败" : "")
+                  translate(" 已下载") +
+                  (data.some((t) => t.state === "failed")
+                    ? translate(" · 失败")
+                    : "")
                 }
               />
             );
@@ -287,12 +292,16 @@ export default function Downloads({
                     {item.group} · {item.chapter.title}
                   </Text>
                   <Text variant="bodySmall">
-                    {item.waiting ? "等待 Wi-Fi" : labels[item.state]} ·{" "}
-                    {item.count}/{item.total || "?"} 页
+                    {item.waiting
+                      ? translate("等待 Wi-Fi")
+                      : labels[item.state]}{" "}
+                    · {item.count}/{item.total || "?"} {translate("页")}
                   </Text>
                 </View>
                 {item.state === "complete" ? (
-                  <Button onPress={() => read(item)}>离线阅读</Button>
+                  <Button onPress={() => read(item)}>
+                    {translate("离线阅读")}
+                  </Button>
                 ) : (
                   item.state !== "deleting" && (
                     <Button
@@ -306,17 +315,19 @@ export default function Downloads({
                       }
                     >
                       {item.state === "failed"
-                        ? "重试"
+                        ? translate("重试")
                         : item.state === "paused"
-                          ? "继续"
-                          : "暂停"}
+                          ? translate("继续")
+                          : translate("暂停")}
                     </Button>
                   )
                 )}
                 <IconButton
                   icon={item.state === "complete" ? "delete-outline" : "close"}
                   accessibilityLabel={
-                    item.state === "complete" ? "删除章节" : "取消任务"
+                    item.state === "complete"
+                      ? translate("删除章节")
+                      : translate("取消任务")
                   }
                   disabled={item.state === "deleting"}
                   onPress={() => remove([item])}
@@ -324,7 +335,7 @@ export default function Downloads({
               </View>
               {!!item.error && (
                 <Text style={{ color: colors.error }}>
-                  {item.error} · 队列已暂停
+                  {translate(item.error)} {translate("· 队列已暂停")}
                 </Text>
               )}
               <ProgressBar

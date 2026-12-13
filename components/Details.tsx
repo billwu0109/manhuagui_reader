@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import { rememberUpdates } from "../utils/updateDates";
 import CatalogGrid from "./CatalogGrid";
 import Rating from "./Rating";
@@ -106,6 +107,8 @@ export default function Details({
   origin: string;
   close: () => void;
 }) {
+  const translate = useTranslation();
+
   const { colors } = useTheme();
   const viewport = React.useRef(0);
   const tasks = useDownloads();
@@ -114,7 +117,6 @@ export default function Details({
   const [preview, setPreview] = useState(false);
   const [comments, setComments] = useState(false);
   const [picker, setPicker] = useState(false);
-  const [offline, setOffline] = useState(false);
   const completed = tasks.filter(
     (task) =>
       task.site === site &&
@@ -149,7 +151,11 @@ export default function Details({
       .find((item) => item.path === pendingResume.current);
     pendingResume.current = undefined;
     if (entry) setChapter(entry);
-    else Alert.alert("上次章节暂不可用", "请从当前站点的目录选择章节。");
+    else
+      Alert.alert(
+        translate("上次章节暂不可用"),
+        translate("请从当前站点的目录选择章节。"),
+      );
   }, [details, sequences]);
   const sequence = sequences.find((list) =>
     list.some((entry) => entry.path === chapter?.path),
@@ -157,8 +163,6 @@ export default function Details({
   const navigate = (target: Chapter, start?: number) =>
     setChapter({ path: target.path, title: target.title, start });
   const read = (path: string) => {
-    if (offline && !completed.some((task) => task.chapter.path === path))
-      return Alert.alert("尚未下载", "请切回在线阅读或先下载此章节。");
     const entry = sequences.flat().find((item) => item.path === path);
     if (entry) navigate(entry);
   };
@@ -202,7 +206,11 @@ export default function Details({
       )
       .then(setDetails)
       .catch((error) =>
-        setFailed(error instanceof Error ? error.message : "加载失败"),
+        setFailed(
+          error instanceof Error
+            ? translate(error.message)
+            : translate("加载失败"),
+        ),
       )
       .finally(() => clearTimeout(timeout));
     return () => {
@@ -211,7 +219,9 @@ export default function Details({
     };
   }, [comic.path, origin, attempt]);
   const open = (path: string) =>
-    Linking.openURL(origin + path).catch(() => Alert.alert("无法打开浏览器"));
+    Linking.openURL(origin + path).catch(() =>
+      Alert.alert(translate("无法打开浏览器")),
+    );
   return (
     <View
       collapsable={false}
@@ -231,24 +241,24 @@ export default function Details({
         >
           <HeaderAction
             icon="arrow-left"
-            label="返回"
+            label={translate("返回")}
             onPress={close}
             hideLabel={compactHeader < 195}
           />
           <View style={{ flexDirection: "row", gap: 8 }}>
             <HeaderAction
-              label="分享"
+              label={translate("分享")}
               hideLabel={compactHeader < 265}
               icon="share-variant-outline"
               onPress={() =>
                 Share.share({
                   message: "《" + comic.title + "》 " + origin + comic.path,
-                }).catch(() => Alert.alert("无法打开分享菜单"))
+                }).catch(() => Alert.alert(translate("无法打开分享菜单")))
               }
             />
             <HeaderAction
               icon="open-in-new"
-              label="打开网站"
+              label={translate("打开网站")}
               hideLabel={compactHeader < 145}
               onPress={() => open(comic.path)}
             />
@@ -297,7 +307,7 @@ export default function Details({
                       gap: 6,
                     }}
                   >
-                    <Text>作者</Text>
+                    <Text>{translate("作者")}</Text>
                     {details.authorLinks.map((item) => (
                       <Text
                         key={item.path}
@@ -321,7 +331,7 @@ export default function Details({
                   <Text variant="bodySmall" style={{ color: colors.primary }}>
                     {[
                       details.status,
-                      details.updated && details.updated + " 更新",
+                      details.updated && details.updated + translate(" 更新"),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -336,7 +346,7 @@ export default function Details({
             </View>
             {!!details?.aliases && (
               <Text selectable style={{ color: colors.onSurfaceVariant }}>
-                别名 · {details.aliases}
+                {translate("别名 ·")} {details.aliases}
               </Text>
             )}
             {!!details?.tags?.length && (
@@ -345,7 +355,7 @@ export default function Details({
                   <Chip
                     compact
                     key={tag.value}
-                    accessibilityLabel={"查看分类 " + tag.label}
+                    accessibilityLabel={translate("查看分类 ") + tag.label}
                     onPress={() => showTag(tag)}
                     style={{
                       backgroundColor: colors.tertiaryContainer,
@@ -366,7 +376,7 @@ export default function Details({
                 icon="comment-outline"
                 onPress={() => setComments(true)}
               >
-                评论
+                {translate("评论")}
               </Button>
               {!!details?.sections.length && (
                 <Button
@@ -375,16 +385,8 @@ export default function Details({
                   icon="download-outline"
                   onPress={() => setPicker(true)}
                 >
-                  下载{completed.length ? " · " + completed.length : ""}
-                </Button>
-              )}
-              {!!completed.length && !!details?.sections.length && (
-                <Button
-                  compact
-                  icon={offline ? "wifi-off" : "wifi"}
-                  onPress={() => setOffline(!offline)}
-                >
-                  {offline ? "离线" : "在线"}
+                  {translate("下载")}
+                  {completed.length ? " · " + completed.length : ""}
                 </Button>
               )}
             </View>
@@ -399,7 +401,7 @@ export default function Details({
             ) : null}
             {failed ? (
               <Button onPress={() => setAttempt(attempt + 1)}>
-                {failed} · 点击重试
+                {failed} {translate("· 点击重试")}
               </Button>
             ) : !details ? (
               <ActivityIndicator />
@@ -419,8 +421,10 @@ export default function Details({
                     setDetails(confirmed);
                   } catch (reason) {
                     Alert.alert(
-                      "无法显示章节",
-                      reason instanceof Error ? reason.message : "请稍后再试",
+                      translate("无法显示章节"),
+                      reason instanceof Error
+                        ? translate(reason.message)
+                        : translate("请稍后再试"),
                     );
                   }
                 }}
@@ -432,7 +436,8 @@ export default function Details({
                     list.some((item) => item.path === recent.path),
                   ) && (
                     <Button mode="contained" onPress={() => read(recent.path)}>
-                      继续阅读 · {recent.title} · 第 {recent.page + 1} 页
+                      {translate("继续阅读 ·")} {recent.title}{" "}
+                      {translate("· 第")} {recent.page + 1} {translate("页")}
                     </Button>
                   )}
                 <ChapterGrid
@@ -445,7 +450,9 @@ export default function Details({
                 />
               </>
             ) : (
-              <Button onPress={() => open(comic.path)}>前往网站查看章节</Button>
+              <Button onPress={() => open(comic.path)}>
+                {translate("前往网站查看章节")}
+              </Button>
             )}
             {(comments || preview) && (
               <Comments
@@ -488,11 +495,11 @@ export default function Details({
             >
               <HeaderAction
                 icon="arrow-left"
-                label="返回"
+                label={translate("返回")}
                 onPress={() => setAuthor(undefined)}
               />
               <Text variant="titleMedium" style={{ flex: 1 }}>
-                {author.name} · 作品
+                {author.name} {translate("· 作品")}
               </Text>
             </View>
             <CatalogGrid
@@ -525,18 +532,8 @@ export default function Details({
           book={datedBook}
           subscription={subscription}
           origin={origin}
-          offline={
-            offline
-              ? completed.find((task) => task.chapter.path === chapter.path)
-              : undefined
-          }
-          sequence={
-            offline
-              ? sequence.filter((entry) =>
-                  completed.some((task) => task.chapter.path === entry.path),
-                )
-              : sequence
-          }
+          offline={completed.find((task) => task.chapter.path === chapter.path)}
+          sequence={sequence}
           close={() => setChapter(undefined)}
           navigate={navigate}
         />

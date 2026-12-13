@@ -46,11 +46,7 @@ test("only include chapter links belonging to the selected comic", () => {
   });
 });
 
-import {
-  organizeSections,
-  displayedTabs,
-  searchChapters,
-} from "../utils/chapters.ts";
+import { organizeSections, displayedTabs } from "../utils/chapters.ts";
 test("range tabs sort interleaved chapters, keep links and preserve website groups", () => {
   const chapters = Array.from({ length: 103 }, (_, index) => ({
     path: String(index + 1),
@@ -145,25 +141,6 @@ test("reverse display starts with the last range and leaves reader order intact"
   );
   assert.equal(group.tabs[0].chapters[0].title, "第1话");
 });
-test("chapter search matches padded numbers across groups without substring collisions", () => {
-  const groups = [
-    {
-      label: "单话",
-      chapters: [
-        { title: "第012話", path: "1" },
-        { title: "第112話", path: "2" },
-      ],
-    },
-    { label: "单行本", chapters: [{ title: "第12卷", path: "3" }] },
-  ];
-  assert.deepEqual(
-    searchChapters(groups, "12").map((item) => item.path),
-    ["1", "3"],
-  );
-  assert.equal(searchChapters(groups, "012话")[0].path, "1");
-  assert.deepEqual(searchChapters(groups, " "), []);
-});
-
 test("author links keep exact site IDs for coauthors and reject external destinations", () => {
   const details = parseDetails(
     '<ul class="detail-list"><li><a href="/author/3/">甲</a><a href="/author/4/">乙</a><a href="https://invalid.test/author/3/">甲</a></li></ul>',

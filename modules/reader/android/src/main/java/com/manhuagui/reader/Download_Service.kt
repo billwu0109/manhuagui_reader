@@ -29,8 +29,14 @@ class Download_Service : Service() {
           )
         )
       return builder
-        .setContentTitle("漫画柜阅读器 · 下载管理")
-        .setContentText(message)
+        .setContentTitle(context.readerText("漫画柜阅读器 · 下载管理"))
+        .setContentText(
+          if (message.startsWith("正在下载 · 第 "))
+            message
+              .replace("正在下载", context.readerText("正在下载"))
+              .replace("页", context.readerText("页"))
+          else context.readerText(message)
+        )
         .setSmallIcon(android.R.drawable.stat_sys_download)
         .setOnlyAlertOnce(true)
         .setOngoing(true)
@@ -76,7 +82,7 @@ class Download_Service : Service() {
     if (Build.VERSION.SDK_INT >= 26)
       getSystemService(NotificationManager::class.java)
         .createNotificationChannel(
-          NotificationChannel(channel, "下载进度", NotificationManager.IMPORTANCE_LOW)
+          NotificationChannel(channel, readerText("下载进度"), NotificationManager.IMPORTANCE_LOW)
         )
     startForeground(notificationId, notification(this))
     wake =

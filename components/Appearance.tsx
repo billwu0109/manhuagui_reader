@@ -1,3 +1,4 @@
+import { useTranslation } from "../utils/language";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { Alert, useColorScheme } from "react-native";
 import { MD3DarkTheme, MD3LightTheme } from "react-native-paper";
@@ -48,6 +49,8 @@ const dark = {
   },
 };
 export function useApplicationTheme() {
+  const translate = useTranslation();
+
   const system = useColorScheme();
   const [mode, setMode] = useState<Mode>("system");
   useEffect(() => {
@@ -60,7 +63,7 @@ export function useApplicationTheme() {
   function change(value: Mode) {
     setMode(value);
     AsyncStorage.setItem(key, value).catch(() =>
-      Alert.alert("无法保存外观设置"),
+      Alert.alert(translate("无法保存外观设置")),
     );
   }
   return {

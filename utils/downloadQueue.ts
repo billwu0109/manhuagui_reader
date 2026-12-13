@@ -14,6 +14,20 @@ const storage = requireNativeModule<{
   savePage(key: string, index: number, url: string): Promise<number>;
   deleteChapter(key: string): Promise<boolean>;
 }>("ChapterSurface");
+const notifications = requireNativeModule<{
+  downloadResult(success: boolean, key: string, body: string): Promise<void>;
+}>("ManhuaguiAccount");
+async function notifyResult(task: DownloadTask, success: boolean) {
+  try {
+    await notifications.downloadResult(
+      success,
+      task.key,
+      task.book.title + " · " + task.chapter.title,
+    );
+  } catch {
+    // Notification permissions must never affect the queue.
+  }
+}
 const queueKey = "offline.queue.v1";
 let tasks: DownloadTask[] = [];
 let ready = false;
@@ -191,6 +205,10 @@ async function run() {
             bytes,
             state: index + 1 === pages.length ? "complete" : "running",
           });
+          if (index + 1 === pages.length) {
+            await writes;
+            await notifyResult(task, true);
+          }
           await storage.downloadDelay(1200);
         }
       } catch (error) {
@@ -218,6 +236,7 @@ async function run() {
               .map((item) => item.key),
             "paused",
           );
+          await notifyResult(task, false);
         }
       }
     }

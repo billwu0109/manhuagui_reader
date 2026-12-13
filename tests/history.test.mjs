@@ -105,3 +105,13 @@ test("global reading settings migrate once from the last customized title", asyn
   await removeHistory();
   assert.equal((await readerPreferences()).brightness, 0.5);
 });
+test("bulk history removal validates every path before deleting and ignores empty selections", async () => {
+  database.clear();
+  for (const path of ["1", "2", "11"])
+    database.set("reader.last/comic/" + path + "/", "data");
+  await assert.rejects(removeHistory(["/comic/1/", "bad"]));
+  await removeHistory([]);
+  assert.equal(database.size, 3);
+  await removeHistory(["/comic/1/", "/comic/2/"]);
+  assert.deepEqual([...database.keys()], ["reader.last/comic/11/"]);
+});
